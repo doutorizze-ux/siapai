@@ -51,14 +51,6 @@ window.SIAPStorage = (() => {
         sessionStorage.removeItem(K.GENERATED_PLANS_CONTEXT);
       }
 
-      if (K.REPLICATION_BATCH) {
-        if (S.replicationBatch && typeof S.replicationBatch === 'object') {
-          sessionStorage.setItem(K.REPLICATION_BATCH, JSON.stringify(S.replicationBatch));
-        } else {
-          sessionStorage.removeItem(K.REPLICATION_BATCH);
-        }
-      }
-
       sessionStorage.setItem(K.ENABLE_CUSTOM_CONTENT, S.enableCustomContent ? '1' : '0');
       sessionStorage.setItem(K.REPLICATE_TO_OTHER_CLASS, S.replicateToOtherClass ? '1' : '0');
       if (K.REVISA_ENABLED) sessionStorage.setItem(K.REVISA_ENABLED, S.revisaEnabled ? '1' : '0');
@@ -94,8 +86,6 @@ window.SIAPStorage = (() => {
 
       const ctxRaw = sessionStorage.getItem(K.GENERATED_PLANS_CONTEXT);
       S.generatedPlansContext = ctxRaw ? JSON.parse(ctxRaw) : null;
-      const replicationBatchRaw = K.REPLICATION_BATCH ? sessionStorage.getItem(K.REPLICATION_BATCH) : '';
-      S.replicationBatch = replicationBatchRaw ? JSON.parse(replicationBatchRaw) : null;
     } catch (e) {
       console.warn('Falha ao carregar estado, resetando:', e);
       S.generatedPlans = [];
@@ -108,7 +98,6 @@ window.SIAPStorage = (() => {
       S.revisaSelection = null;
       S.revisaCatalog = null;
       S.savedPlanMatch = null;
-      S.replicationBatch = null;
     }
   }
 
@@ -135,39 +124,9 @@ window.SIAPStorage = (() => {
     sessionStorage.removeItem('tm_gpt_pending_previous_lesson');
     sessionStorage.removeItem('tm_gpt_pending_next_plan_index');
     sessionStorage.removeItem('tm_gpt_pending_next_auto_mode');
-    if (K.REPLICATION_BATCH) sessionStorage.removeItem(K.REPLICATION_BATCH);
     S.generatedPlans = [];
     S.currentPlanIndex = 0;
     S.generatedPlansContext = null;
-    S.replicationBatch = null;
-  }
-
-  function getReplicationBatch() {
-    if (S.replicationBatch && typeof S.replicationBatch === 'object') return S.replicationBatch;
-    try {
-      const raw = K.REPLICATION_BATCH ? sessionStorage.getItem(K.REPLICATION_BATCH) : '';
-      S.replicationBatch = raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      S.replicationBatch = null;
-    }
-    return S.replicationBatch;
-  }
-
-  function setReplicationBatch(batch) {
-    S.replicationBatch = batch && typeof batch === 'object' ? batch : null;
-    try {
-      if (!K.REPLICATION_BATCH) return;
-      if (S.replicationBatch) sessionStorage.setItem(K.REPLICATION_BATCH, JSON.stringify(S.replicationBatch));
-      else sessionStorage.removeItem(K.REPLICATION_BATCH);
-    } catch (_) {}
-    return S.replicationBatch;
-  }
-
-  function clearReplicationBatch() {
-    S.replicationBatch = null;
-    try {
-      if (K.REPLICATION_BATCH) sessionStorage.removeItem(K.REPLICATION_BATCH);
-    } catch (_) {}
   }
 
   function getPlanLibrary() {
@@ -298,9 +257,6 @@ window.SIAPStorage = (() => {
     getPlanLibraryEntryRange,
     getSerieAnoFromTurma,
     parseLessonNumber,
-    normalizeKey,
-    getReplicationBatch,
-    setReplicationBatch,
-    clearReplicationBatch
+    normalizeKey
   };
 })();

@@ -21,8 +21,7 @@ window.SIAPConfig = {
     REVISA_ENABLED: 'tm_gpt_revisa_enabled',
     REVISA_SELECTION: 'tm_gpt_revisa_selection_v1',
     PLAN_LIBRARY: 'tm_gpt_plan_library',
-    SAVE_STRATEGY: 'tm_gpt_save_strategy',
-    REPLICATION_BATCH: 'tm_gpt_replication_batch_v1'
+    SAVE_STRATEGY: 'tm_gpt_save_strategy'
   },
   SELECTORS: {
     TREE: '#cphFuncionalidade_cphCampos_treeView',
