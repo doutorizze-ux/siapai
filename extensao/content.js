@@ -1451,7 +1451,12 @@
         }
 
         if (pageKey === 'planejamento_turma') {
-            return ['planejamento/salvar.js'];
+            return [
+                'planejamento/config.js',
+                'planejamento/state.js',
+                'planejamento/storage.js',
+                'planejamento/salvar.js'
+            ];
         }
 
         if (pageKey === 'conteudo') {

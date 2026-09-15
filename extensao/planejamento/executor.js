@@ -836,6 +836,10 @@ window.SIAPExecutor = (() => {
     );
   }
 
+  function isReplicationBatchActive() {
+    return !!window.SIAPSalvarAbrirProxima?.isReplicationBatchActive?.();
+  }
+
   function alertOrThrowFromHeadless(message) {
     if (window.__SIAP_SAAS_HEADLESS__) throw new Error(message);
     alert(message);
@@ -971,7 +975,7 @@ window.SIAPExecutor = (() => {
 
     // O SIAP só disponibiliza a opção OUTRAS quando há turma de destino elegível.
     // A validação antecipada evita preencher uma aula que não poderá ser replicada.
-    if (saveAndNext && S.replicateToOtherClass) {
+    if (saveAndNext && S.replicateToOtherClass && !isReplicationBatchActive()) {
       assertOtherClassReplicationAvailable();
     }
 
@@ -1153,7 +1157,7 @@ window.SIAPExecutor = (() => {
       ST.saveState();
       L.log(`Salvando aula ${Math.min(S.currentPlanIndex, S.generatedPlans.length)} e aguardando próxima carregar...`);
 
-      if (S.replicateToOtherClass) {
+      if (S.replicateToOtherClass && !isReplicationBatchActive()) {
         const replicatedAndAdvanced = await maybeReplicateAndAdvanceCurrentLesson(numeroAulaAntes);
         if (replicatedAndAdvanced) {
           L.log(`Aula ${Math.min(S.currentPlanIndex, S.generatedPlans.length)} concluída.`);
@@ -1164,6 +1168,25 @@ window.SIAPExecutor = (() => {
         if (!validacao.podeSalvar) {
           throw new Error('Validação falhou após a tentativa de replicação. Revise a aula antes de continuar.');
         }
+      }
+
+      // No modo "Aplicar todas" com replicação, a aula atual é salva normalmente
+      // e a navegação entre turmas acontece pela listagem do SIAP. O popup nativo
+      // replica apenas uma aula por vez e encerrava o lote na última aula.
+      const batchIsOnLastPlan = saveAndNext &&
+        S.replicateToOtherClass &&
+        isReplicationBatchActive() &&
+        S.currentPlanIndex >= S.generatedPlans.length - 1;
+
+      if (batchIsOnLastPlan) {
+        const salvarModule = window.SIAPSalvarAbrirProxima;
+        if (typeof salvarModule?.salvarEAguardarRetornoListagem !== 'function') {
+          throw new Error('Não foi possível preparar o retorno à listagem das turmas.');
+        }
+
+        await salvarModule.salvarEAguardarRetornoListagem();
+        L.log('Último planejamento desta turma salvo. A próxima turma será aberta pela listagem do SIAP.');
+        return true;
       }
 
       let saveSucceeded = false;
@@ -1824,6 +1847,16 @@ window.SIAPExecutor = (() => {
     const current = window.SIAPContext.getCurrentContext();
     if (!S.generatedPlansContext) return true;
 
+    const batch = window.SIAPSalvarAbrirProxima?.getReplicationBatch?.();
+    if (batch && ['source', 'target', 'list'].includes(batch.stage)) {
+      const sameDiscipline = ST.normalizeKey(S.generatedPlansContext.disciplina) === ST.normalizeKey(current.disciplina);
+      const sameSeries = String(S.generatedPlansContext.serieAno || ST.getSerieAnoFromTurma(S.generatedPlansContext.turma)) ===
+        String(current.serieAno || ST.getSerieAnoFromTurma(current.turma));
+      const expectedTurma = batch.stage === 'target' ? batch.currentTarget?.turma : batch.turmaOrigem;
+      const sameTurma = !expectedTurma || ST.normalizeKey(expectedTurma) === ST.normalizeKey(current.turma);
+      if (sameDiscipline && sameSeries && sameTurma) return true;
+    }
+
     return (
       S.generatedPlansContext.disciplina === current.disciplina &&
       S.generatedPlansContext.turma === current.turma
@@ -1924,6 +1957,16 @@ window.SIAPExecutor = (() => {
         return;
       }
 
+      if (S.replicateToOtherClass && !isReplicationBatchActive()) {
+        const currentContext = window.SIAPContext?.getCurrentContext?.() || {};
+        window.SIAPSalvarAbrirProxima?.iniciarLoteReplicacao?.({
+          disciplina: currentContext.disciplina,
+          turma: currentContext.turma,
+          serieAno: currentContext.serieAno,
+          numeroAula: getLessonNumberValue() || currentContext.numeroAula
+        });
+      }
+
       ST.setAutoMode(true);
       ST.saveState();
       setRunningState(true);
@@ -1997,6 +2040,10 @@ window.SIAPExecutor = (() => {
   function stopAutomation() {
     clearPendingPreviousLessonNumber();
     clearPendingNextPlanIndex();
+    if (isReplicationBatchActive()) {
+      window.SIAPSalvarAbrirProxima?.clearReplicationBatch?.();
+      L.log('Fila de replicação entre turmas cancelada pelo usuário.');
+    }
     ST.setAutoMode(false);
     setRunningState(false);
     ST.saveState();
