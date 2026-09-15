@@ -465,6 +465,25 @@
         await initHeadlessPage(data.pageKey, data.requiredGlobals || []);
         return send(data.requestId, true, { initialized: true, pageKey: data.pageKey });
       }
+      if (data.action === 'initPage') {
+        const pageKey = String(data.pageKey || '');
+        const missing = (data.requiredGlobals || []).filter((name) => !window[name]);
+        if (missing.length) throw new Error('Módulos ausentes: ' + missing.join(', '));
+        if (pageKey === 'planejamento') {
+          if (!window.SIAPBootstrap?.init) throw new Error('SIAPBootstrap.init não está disponível.');
+          window.SIAPBootstrap.init();
+        } else if (pageKey === 'planejamento_turma') {
+          window.SIAPSalvarAbrirProxima?.init?.();
+        } else if (pageKey === 'frequencia') {
+          if (!window.SIAPFrequencia?.init) throw new Error('SIAPFrequencia.init não está disponível.');
+          window.SIAPFrequencia.init();
+        } else if (pageKey === 'conteudo') {
+          const mod = window.SIAPExecutorConteudo || window.SIAPValidarConteudo;
+          if (!mod?.init) throw new Error('Módulo de conteúdo não está disponível.');
+          mod.init();
+        }
+        return send(data.requestId, true, { initialized: true, pageKey });
+      }
       if (data.action === 'engineCommand') {
         const command = String(data.command || '');
         assertRuntimeLicense(command);

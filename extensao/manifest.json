@@ -60,7 +60,7 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "version": "5.9.13",
+  "version": "5.9.14",
   "background": {
     "service_worker": "background.js"
   }

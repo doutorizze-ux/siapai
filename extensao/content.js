@@ -1719,7 +1719,8 @@
             console.warn('[SIAP SaaS] licença sem acesso:', auth.message || 'acesso indisponível');
             return;
         }
-        console.log('[SIAP SaaS] autenticação concluída sem injeção de interface na página.');
+        await bootProtectedPage(auth);
+        console.log('[SIAP SaaS] autenticação concluída e painel iniciado na página.');
     }
 
     function boot() {
