@@ -185,6 +185,17 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5">
+          <a href="/baixar">
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5 rounded-lg border-emerald-400/45 bg-emerald-400/10 px-3.5 font-semibold text-emerald-200 hover:border-emerald-300 hover:bg-emerald-400/20 hover:text-white"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Baixar Windows</span>
+              <span className="sm:hidden">Baixar</span>
+            </Button>
+          </a>
           <Link href="/checkout">
             <Button
               size="sm"
@@ -203,17 +214,34 @@ function Hero() {
   const [heroModule, setHeroModule] = useState<PreviewModuleId>("planejamento");
 
   return (
-    <section className="hero-grid-surface relative overflow-hidden border-b border-white/10 text-white">
-      <div className="container relative py-14 md:py-20 lg:py-24">
+    <section className="relative overflow-hidden border-b border-white/10 bg-[#070d19] text-white">
+      <img
+        src="/images/hero-classroom.jpg"
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070d19]/92 via-[#070d19]/70 to-[#070d19]/42"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070d19]/55 via-transparent to-[#070d19]/85"
+      />
+
+      <div className="container relative z-10 py-14 md:py-20 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-[#070d19]/75 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
               <Laptop className="h-3.5 w-3.5" />
               Software Desktop Windows · SIAP Goiás
             </div>
 
             <h1
-              className="font-display mt-5 font-bold tracking-[-0.03em] text-white"
+              className="font-display mt-5 font-bold tracking-[-0.03em] text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.55)]"
               style={{
                 fontSize: "clamp(2.15rem, 1.4rem + 2.3vw, 3.35rem)",
                 lineHeight: 1.07,
@@ -222,7 +250,7 @@ function Hero() {
               Todas as rotinas do SIAP em um só programa no seu PC.
             </h1>
 
-            <p className="mt-5 max-w-[50ch] text-base leading-relaxed text-slate-300">
+            <p className="mt-5 max-w-[50ch] text-base leading-relaxed text-slate-200">
               Instale o <strong className="font-semibold text-white">Educa-IA</strong> no Windows,
               entre no SIAP por dentro do aplicativo e resolva planejamento com IA, Revisa Goiás,
               frequência, conteúdo, PEI, correção de avaliações e ranking — sem extensões no Chrome.
@@ -232,34 +260,35 @@ function Hero() {
               <Link href="/checkout">
                 <Button
                   size="lg"
-                  className="h-auto rounded-xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-[#05131b] hover:bg-emerald-300"
+                  className="h-auto rounded-xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-[#05131b] shadow-lg shadow-emerald-950/40 hover:bg-emerald-300"
                 >
-                  Assinar plano semestral
+                  Assinar acesso
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               </Link>
-              <a href="#modulos">
+              <a href="/baixar">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-auto rounded-xl border-white/20 bg-white/5 px-5 py-3.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+                  className="h-auto gap-2 rounded-xl border-emerald-400/60 bg-[#071324]/85 px-5 py-3.5 text-sm font-bold text-white shadow-lg backdrop-blur-md hover:border-emerald-300 hover:bg-emerald-400/20 hover:text-white"
                 >
-                  Ver os 6 módulos
+                  <Download className="h-4 w-4 text-emerald-300" />
+                  Baixar para Windows (.exe)
                 </Button>
               </a>
             </div>
 
             <div className="mt-4">
               <a
-                href="/baixar"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-emerald-300"
+                href="#modulos"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-emerald-300"
               >
-                <Download className="h-3.5 w-3.5 text-emerald-400" />
-                Já possui licença? Baixar Educa-IA para Windows (.exe)
+                Ver os 6 módulos em detalhes
+                <ArrowRight className="h-3.5 w-3.5" />
               </a>
             </div>
 
-            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 text-xs text-slate-300">
+            <div className="mt-7 grid grid-cols-3 gap-4 border-t border-white/15 pt-6 text-xs text-slate-200">
               <div>
                 <span className="font-display block text-xl font-bold text-white">06</span>
                 Módulos integrados
@@ -270,7 +299,7 @@ function Hero() {
               </div>
               <div>
                 <span className="font-display block text-xl font-bold text-white">1x</span>
-                Pagamento semestral
+                Sem mensalidade
               </div>
             </div>
           </div>
@@ -280,7 +309,7 @@ function Hero() {
               activeModule={heroModule}
               onSelectModule={setHeroModule}
             />
-            <p className="mt-3 text-center text-xs text-slate-400">
+            <p className="mt-3 text-center text-xs font-medium text-slate-200/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
               Clique nas abas abaixo da janela acima para pré-visualizar os 6 módulos dentro do Educa-IA Desktop.
             </p>
           </div>
@@ -881,6 +910,7 @@ function Footer() {
         <nav aria-label="Links do rodapé" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-400">
           <a href="#modulos" className="hover:text-white">Módulos</a>
           <a href="#tutoriais" className="hover:text-white">Tutoriais</a>
+          <a href="/baixar" className="text-emerald-300 hover:text-emerald-200">Baixar Windows (.exe)</a>
           <Link href="/checkout" className="hover:text-white">Assinar</Link>
           <Link href="/privacy" className="hover:text-white">Privacidade</Link>
           <span className="text-xs text-slate-500">© {new Date().getFullYear()} Educa-IA</span>
