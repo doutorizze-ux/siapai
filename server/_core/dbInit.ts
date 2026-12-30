@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS licenses (
   expiresAt DATE NOT NULL,
   customerId VARCHAR(128) NULL,
   paymentId VARCHAR(128) NULL,
+  boundSiapName VARCHAR(255) NULL,
+  boundDeviceSeed VARCHAR(128) NULL,
   createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_licenses_email (email)
@@ -196,6 +198,22 @@ export async function initializeDatabase(): Promise<void> {
     for (const stmt of statements) {
       await conn.query(stmt);
     }
+
+    // Garante colunas de vínculo de titular/dispositivo em bancos já existentes (migração segura)
+    for (const colDef of [
+      { name: "boundSiapName", sql: "ALTER TABLE licenses ADD COLUMN boundSiapName VARCHAR(255) NULL AFTER paymentId" },
+      { name: "boundDeviceSeed", sql: "ALTER TABLE licenses ADD COLUMN boundDeviceSeed VARCHAR(128) NULL AFTER boundSiapName" },
+    ]) {
+      const [colRows] = await conn.query(
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'licenses' AND COLUMN_NAME = ?`,
+        [colDef.name]
+      );
+      if ((colRows as unknown[]).length === 0) {
+        await conn.query(colDef.sql);
+        console.log(`[dbInit] coluna licenses.${colDef.name} adicionada.`);
+      }
+    }
+
     console.log("[dbInit] tabelas users/licenses/product_settings/revisa_progress/support garantidas.");
 
     const [rows] = await conn.query(

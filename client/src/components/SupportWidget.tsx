@@ -77,11 +77,11 @@ export function SupportWidget() {
   return (
     <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
       {isOpen && (
-        <section aria-label="Atendimento SiapAI" className="mb-3 flex h-[min(580px,calc(100vh-6.5rem))] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-primary/20 bg-background shadow-2xl">
-          <header className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
+        <section id="support-widget" aria-label="Atendimento Educa-IA" className="mb-3 flex h-[min(580px,calc(100vh-6.5rem))] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
+          <header className="flex items-center justify-between bg-[#0b1221] px-4 py-3 text-white">
             <div>
-              <p className="flex items-center gap-2 text-sm font-bold"><LifeBuoy className="h-4 w-4" /> Suporte SiapAI</p>
-              <p className="mt-0.5 text-xs text-primary-foreground/80">Fale com a nossa equipe por aqui.</p>
+              <p className="flex items-center gap-2 text-sm font-bold"><LifeBuoy className="h-4 w-4 text-emerald-400" /> Suporte Educa-IA</p>
+              <p className="mt-0.5 text-xs text-slate-300">Fale com a nossa equipe por aqui.</p>
             </div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Fechar suporte" className="rounded-md p-1.5 transition-colors hover:bg-white/15">
               <X className="h-5 w-5" />
@@ -97,10 +97,10 @@ export function SupportWidget() {
               <div className="flex items-center justify-center py-12 text-sm text-muted-foreground"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Carregando conversa…</div>
             ) : (
               messages.map((item) => (
-                <div key={item.id} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm shadow-sm ${item.sender === "customer" ? "ml-auto bg-primary text-primary-foreground" : "border bg-card text-card-foreground"}`}>
+                <div key={item.id} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm shadow-sm ${item.sender === "customer" ? "ml-auto bg-[#0b1221] text-white" : "border bg-card text-card-foreground"}`}>
                   <p className="whitespace-pre-wrap break-words">{item.body}</p>
-                  <p className={`mt-1 text-[10px] ${item.sender === "customer" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                    {item.sender === "customer" ? "Você" : "Equipe SiapAI"} · {new Date(item.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  <p className={`mt-1 text-[10px] ${item.sender === "customer" ? "text-slate-300" : "text-muted-foreground"}`}>
+                    {item.sender === "customer" ? "Você" : "Equipe Educa-IA"} · {new Date(item.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
               ))
@@ -123,15 +123,15 @@ export function SupportWidget() {
             <Textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2_000} rows={2} placeholder={access ? "Escreva sua mensagem…" : "Como podemos ajudar?"} className="resize-none" />
             <div className="flex items-center justify-between gap-3">
               <p className="text-[11px] leading-4 text-muted-foreground">Respondemos por este chat. Não mostramos seu número nem o nosso.</p>
-              <Button type="submit" size="sm" disabled={sending || !message.trim()}>
+              <Button type="submit" size="sm" className="bg-[#0b1221] text-white hover:bg-[#162238]" disabled={sending || !message.trim()}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4" />Enviar</>}
               </Button>
             </div>
           </form>
         </section>
       )}
-      <Button type="button" onClick={() => setIsOpen((current) => !current)} className="h-12 rounded-full px-4 shadow-lg shadow-primary/30" aria-expanded={isOpen} aria-controls="support-widget">
-        {isOpen ? <X className="h-5 w-5" /> : <LifeBuoy className="h-5 w-5" />}
+      <Button type="button" onClick={() => setIsOpen((current) => !current)} className="h-12 rounded-full bg-[#0b1221] px-4 text-white shadow-lg hover:bg-[#162238]" aria-expanded={isOpen} aria-controls="support-widget">
+        {isOpen ? <X className="h-5 w-5" /> : <LifeBuoy className="h-5 w-5 text-emerald-400" />}
         <span>Suporte</span>
       </Button>
     </div>

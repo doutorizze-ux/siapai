@@ -35,6 +35,8 @@ export const licenses = mysqlTable("licenses", {
   expiresAt: date("expiresAt").notNull(),
   customerId: varchar("customerId", { length: 128 }),
   paymentId: varchar("paymentId", { length: 128 }),
+  boundSiapName: varchar("boundSiapName", { length: 255 }),
+  boundDeviceSeed: varchar("boundDeviceSeed", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

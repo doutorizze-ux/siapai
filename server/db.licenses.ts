@@ -56,7 +56,7 @@ export async function getAllLicenses() {
   return rows as unknown[] as License[];
 }
 
-export async function updateLicense(id: number, patch: { active?: number; email?: string; expiresAt?: Date | string; customerId?: string | null; paymentId?: string | null; startDate?: Date | string | null }) {
+export async function updateLicense(id: number, patch: { active?: number; email?: string; expiresAt?: Date | string; customerId?: string | null; paymentId?: string | null; startDate?: Date | string | null; boundSiapName?: string | null; boundDeviceSeed?: string | null }) {
   const pool = getDbOrThrow();
   const parts: string[] = [];
   const values: unknown[] = [];

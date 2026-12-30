@@ -152,18 +152,26 @@ function buildLicenseObject(license: {
   };
 }
 
+function normalizeOwnerName(value: string): string {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 /**
  * POST /auth/validate-email.php
- * Valida o e-mail e libera acesso se existir licença ativa.
- * A checagem de identidade por nome SIAP é relaxada: nosso cadastro não armazena
- * o nome do usuário logado no SIAP, então qualquer licença ativa para o e-mail
- * liberado no checkout valida com sucesso.
+ * Valida o e-mail, verifica licença ativa e vincula a licença ao titular logado no SIAP
+ * (impedindo compartilhamento da mesma licença entre professores diferentes).
  */
 async function handleValidateEmail(req: Request, res: Response) {
   try {
     const body = (req.body || {}) as { email?: string; site_user_name?: string; device_name?: string; device_seed?: string };
     const email = String(body.email || "").trim().toLowerCase();
     const siteUserName = String(body.site_user_name || "").trim();
+    const deviceSeed = String(body.device_seed || "").trim();
 
     if (!email) {
       return res.json({ ok: false, error: "email_obrigatorio", message: "Informe o e-mail de cadastro." });
@@ -189,12 +197,38 @@ async function handleValidateEmail(req: Request, res: Response) {
       return res.json({
         ok: false,
         error: "licenca_invalida",
-        message: "E-mail sem licença ativa. Ative sua licença no site siapai.app antes de usar a extensão.",
+        message: "E-mail sem licença ativa. Ative sua licença em educaia.site antes de usar o Educa-IA.",
         access_granted: false,
         user: null,
         license: null,
         renewal: null,
       });
+    }
+
+    // Trava anti-compartilhamento por titular no SIAP (vincula no primeiro uso e bloqueia outro professor)
+    const incomingOwner = normalizeOwnerName(siteUserName);
+    const boundOwner = normalizeOwnerName((license as { boundSiapName?: string | null }).boundSiapName || "");
+    if (incomingOwner) {
+      if (!boundOwner) {
+        try {
+          await updateLicense(license.id, {
+            boundSiapName: siteUserName.slice(0, 255),
+            ...(deviceSeed ? { boundDeviceSeed: deviceSeed.slice(0, 128) } : {}),
+          });
+        } catch (bindErr) {
+          console.warn("[Educa-IA] aviso ao gravar vínculo inicial da licença:", bindErr);
+        }
+      } else if (boundOwner !== incomingOwner) {
+        return res.json({
+          ok: false,
+          error: "titular_divergente",
+          message: "Esta licença já está vinculada a outro professor titular no SIAP. O compartilhamento de acesso não é permitido.",
+          access_granted: false,
+          user: null,
+          license: null,
+          renewal: null,
+        });
+      }
     }
 
     const days = daysRemaining(license);
