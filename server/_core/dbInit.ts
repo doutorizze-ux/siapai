@@ -113,6 +113,29 @@ CREATE TABLE IF NOT EXISTS support_push_subscriptions (
   lastSeenAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS desktop_vault_releases (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  version VARCHAR(32) NOT NULL,
+  sha256 CHAR(64) NOT NULL,
+  signature VARCHAR(512) NOT NULL,
+  sizeBytes INT NOT NULL,
+  manifestJson TEXT NOT NULL,
+  notes VARCHAR(500) NULL,
+  isActive TINYINT(1) NOT NULL DEFAULT 0,
+  uploadedBy VARCHAR(320) NULL,
+  createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_desktop_vault_active (isActive, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS desktop_vault_chunks (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  releaseId INT NOT NULL,
+  chunkIndex INT NOT NULL,
+  dataBase64 MEDIUMTEXT NOT NULL,
+  UNIQUE KEY uq_desktop_vault_chunk (releaseId, chunkIndex),
+  CONSTRAINT fk_desktop_vault_chunks_release FOREIGN KEY (releaseId) REFERENCES desktop_vault_releases(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 `;
 
 const TEST_LICENSE = {

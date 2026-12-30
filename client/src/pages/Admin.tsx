@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowUp, Copy, Edit2, Eye, EyeOff, Loader2, Plus, RefreshCw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Copy, Edit2, Eye, EyeOff, Loader2, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Upload, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,7 +43,7 @@ function LocalAdminForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-3 text-left">
       <div className="space-y-1.5">
         <Label htmlFor="admin-email">E-mail do administrador</Label>
-        <Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@siapai.online" required autoComplete="username" />
+        <Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@educaia.site" required autoComplete="username" />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="admin-password">Senha</Label>
@@ -100,8 +100,8 @@ export default function Admin() {
       <header className="border-b bg-background/85 backdrop-blur sticky top-0 z-40">
         <div className="container flex h-14 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-extrabold text-primary">
-            <img src="/images/siapai-logo.svg" alt="" className="h-7 w-7 rounded-lg" />
-            SiapAI · Admin
+            <img src="/images/educaia-logo.png" alt="" className="h-7 w-7 rounded-lg" />
+            Educa-IA · Admin
           </Link>
           <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
             Ver site
@@ -111,10 +111,300 @@ export default function Admin() {
       <main className="container py-8 space-y-8 max-w-5xl mx-auto">
         <SupportInbox />
         <PriceManager />
+        <DesktopUpdateManager />
         <TutorialManager />
         <LicenseManager />
       </main>
     </div>
+  );
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || "");
+      const idx = res.indexOf(",");
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("Falha ao ler arquivo no navegador."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatFileSize(bytes: number): string {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function DesktopUpdateManager() {
+  const { data, isLoading, refetch } = trpc.admin.listDesktopVaultReleases.useQuery();
+  const publish = trpc.admin.publishDesktopVault.useMutation();
+  const activate = trpc.admin.activateDesktopVault.useMutation();
+  const remove = trpc.admin.deleteDesktopVault.useMutation();
+
+  const [manifestText, setManifestText] = useState("");
+  const [manifestFileName, setManifestFileName] = useState("");
+  const [detectedVersion, setDetectedVersion] = useState<string | null>(null);
+  const [manifestError, setManifestError] = useState<string | null>(null);
+  const [vaultFile, setVaultFile] = useState<File | null>(null);
+  const [notes, setNotes] = useState("");
+  const [fileInputKey, setFileInputKey] = useState(0);
+
+  const handleManifestChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setManifestError(null);
+    setDetectedVersion(null);
+    if (!file) {
+      setManifestText("");
+      setManifestFileName("");
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { version?: string; sha256?: string; signature?: string };
+      if (!parsed.version || !parsed.sha256 || !parsed.signature) {
+        setManifestError("Manifesto incompleto: precisa conter version, sha256 e signature.");
+        setManifestText("");
+        setManifestFileName(file.name);
+        return;
+      }
+      setManifestText(text);
+      setManifestFileName(file.name);
+      setDetectedVersion(String(parsed.version));
+    } catch {
+      setManifestError("O arquivo selecionado não é um JSON válido.");
+      setManifestText("");
+      setManifestFileName(file.name);
+    }
+  };
+
+  const handlePublish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manifestText || !vaultFile) {
+      toast.error("Selecione os dois arquivos: vault-manifest.json e vault.bin.");
+      return;
+    }
+    try {
+      const vaultBase64 = await readFileAsBase64(vaultFile);
+      const created = await publish.mutateAsync({
+        manifestJson: manifestText,
+        vaultBase64,
+        notes: notes.trim() || undefined,
+      });
+      toast.success(`Atualização v${created.version} publicada! Todos os professores receberão automaticamente.`);
+      setManifestText("");
+      setManifestFileName("");
+      setDetectedVersion(null);
+      setManifestError(null);
+      setVaultFile(null);
+      setNotes("");
+      setFileInputKey((k) => k + 1);
+      refetch();
+    } catch (err) {
+      toast.error((err as Error).message || "Não foi possível publicar a atualização.");
+    }
+  };
+
+  const handleActivate = async (id: number, version: string) => {
+    try {
+      await activate.mutateAsync({ id });
+      toast.success(`Versão v${version} ativada para os professores!`);
+      refetch();
+    } catch (err) {
+      toast.error((err as Error).message || "Erro ao ativar versão.");
+    }
+  };
+
+  const handleDelete = async (id: number, version: string) => {
+    if (!confirm(`Remover o pacote v${version} do histórico?`)) return;
+    try {
+      await remove.mutateAsync({ id });
+      toast.success(`Versão v${version} removida.`);
+      refetch();
+    } catch (err) {
+      toast.error((err as Error).message || "Erro ao remover versão.");
+    }
+  };
+
+  const active = data?.active;
+  const releases = data?.releases ?? [];
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5 text-primary" />
+            Atualizações do App Desktop (Educa-IA)
+          </CardTitle>
+          <CardDescription>
+            Suba aqui os arquivos <code className="text-xs">vault-manifest.json</code> e <code className="text-xs">vault.bin</code> para atualizar os professores automaticamente, sem reinstalar o programa.
+          </CardDescription>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
+          <RefreshCw className="h-4 w-4" />
+          Atualizar
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="rounded-xl border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+              Versão ativa agora para todos os professores
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xl font-bold font-mono">
+                {active?.version ? `v${active.version}` : "Nenhuma publicada"}
+              </span>
+              {active?.source === "admin" && (
+                <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white">
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                  Publicado pelo Admin
+                </Badge>
+              )}
+              {active?.source === "builtin" && (
+                <Badge variant="secondary">Pacote padrão do servidor</Badge>
+              )}
+              {active?.sizeBytes ? (
+                <span className="text-xs text-muted-foreground">({formatFileSize(active.sizeBytes)})</span>
+              ) : null}
+            </div>
+            {active?.notes && <p className="text-xs text-muted-foreground">{active.notes}</p>}
+            {active?.sha256 && (
+              <p className="text-[11px] font-mono text-muted-foreground">
+                SHA-256: {active.sha256.slice(0, 16)}…{active.sha256.slice(-8)}
+              </p>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground max-w-xs">
+            Para gerar novos arquivos no PC de desenvolvimento, rode <code className="px-1.5 py-0.5 rounded bg-muted font-mono">npm.cmd run build:protected</code> em <code className="font-mono">educa-ia-desktop</code> e envie os 2 arquivos da pasta <code className="font-mono">dist/</code>.
+          </div>
+        </div>
+
+        <form onSubmit={handlePublish} className="grid gap-4 rounded-xl border p-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="vault-manifest-file">1. Arquivo vault-manifest.json</Label>
+              <Input
+                key={`manifest-${fileInputKey}`}
+                id="vault-manifest-file"
+                type="file"
+                accept=".json,application/json"
+                onChange={handleManifestChange}
+              />
+              {detectedVersion && (
+                <p className="text-xs font-medium text-emerald-600">
+                  Versão detectada: v{detectedVersion} ({manifestFileName})
+                </p>
+              )}
+              {manifestError && <p className="text-xs text-destructive">{manifestError}</p>}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="vault-bin-file">2. Arquivo vault.bin (cofre assinado)</Label>
+              <Input
+                key={`bin-${fileInputKey}`}
+                id="vault-bin-file"
+                type="file"
+                accept=".bin,application/octet-stream"
+                onChange={(e) => setVaultFile(e.target.files?.[0] ?? null)}
+              />
+              {vaultFile && (
+                <p className="text-xs text-muted-foreground">
+                  Selecionado: {vaultFile.name} ({formatFileSize(vaultFile.size)})
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="vault-notes">Notas da atualização (opcional)</Label>
+            <Input
+              id="vault-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ex.: Melhoria no planejamento com Revisa Goiás e correção de botão no SIAP"
+              maxLength={500}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              O servidor valida automaticamente o cabeçalho <code className="font-mono">EDUCAIA1</code> e o <code className="font-mono">SHA-256</code> antes de liberar aos professores.
+            </p>
+            <Button type="submit" disabled={publish.isPending || !manifestText || !vaultFile}>
+              {publish.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              {publish.isPending ? "Publicando..." : "Publicar atualização agora"}
+            </Button>
+          </div>
+        </form>
+
+        {releases.length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">Histórico de atualizações enviadas pelo Admin</h4>
+            <div className="overflow-x-auto rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Versão</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Tamanho</TableHead>
+                    <TableHead>Notas</TableHead>
+                    <TableHead>Enviado em</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {releases.map((rel) => (
+                    <TableRow key={rel.id}>
+                      <TableCell className="font-mono font-semibold">v{rel.version}</TableCell>
+                      <TableCell>
+                        {rel.isActive ? (
+                          <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white">Ativa</Badge>
+                        ) : (
+                          <Badge variant="outline">Inativa</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{formatFileSize(rel.sizeBytes)}</TableCell>
+                      <TableCell className="text-xs max-w-[260px] truncate" title={rel.notes ?? ""}>
+                        {rel.notes || "—"}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {new Date(rel.createdAt).toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-right space-x-1 whitespace-nowrap">
+                        {!rel.isActive && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleActivate(rel.id, rel.version)}
+                            disabled={activate.isPending}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Ativar
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(rel.id, rel.version)}
+                          disabled={remove.isPending}
+                          title="Excluir do histórico"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

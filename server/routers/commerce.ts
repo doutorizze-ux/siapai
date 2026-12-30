@@ -17,6 +17,12 @@ import {
 } from "../db.licenses";
 import { createTutorial, deleteTutorial, getAllTutorials, getNextTutorialOrder, getPublishedTutorials, updateTutorial } from "../db.tutorials";
 import {
+  activateDesktopVaultRelease,
+  deleteDesktopVaultRelease,
+  listDesktopVaultReleases,
+  publishDesktopVaultRelease,
+} from "../db.desktopUpdates";
+import {
   ANNUAL_PLAN_DESCRIPTION,
   getAnnualExpiryDate,
   getAnnualExpiryLabel,
@@ -542,4 +548,51 @@ export const adminRouter = router({
     await deleteTutorial(input.id);
     return { success: true };
   }),
+
+  listDesktopVaultReleases: adminProcedure.query(() => listDesktopVaultReleases()),
+
+  publishDesktopVault: adminProcedure
+    .input(
+      z.object({
+        manifestJson: z.string().min(10).max(50000),
+        vaultBase64: z.string().min(48).max(30_000_000),
+        notes: z.string().max(500).optional(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      try {
+        return await publishDesktopVaultRelease({
+          manifestJson: input.manifestJson,
+          vaultBase64: input.vaultBase64,
+          notes: input.notes,
+          uploadedBy: ctx.user?.email ?? ctx.user?.name ?? "admin",
+        });
+      } catch (err) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: err instanceof Error ? err.message : "Não foi possível publicar a atualização.",
+        });
+      }
+    }),
+
+  activateDesktopVault: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      try {
+        await activateDesktopVaultRelease(input.id);
+        return { success: true };
+      } catch (err) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: err instanceof Error ? err.message : "Não foi possível ativar esta versão.",
+        });
+      }
+    }),
+
+  deleteDesktopVault: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await deleteDesktopVaultRelease(input.id);
+      return { success: true };
+    }),
 });

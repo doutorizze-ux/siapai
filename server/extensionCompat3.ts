@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import jwt from "jsonwebtoken";
 import { getLicenseByCode, getLicensesByEmail, isLicenseActive, updateLicense } from "./db.licenses";
+import { getActiveDesktopVault, getBuiltinDesktopUpdatesDir } from "./db.desktopUpdates";
 import { generatePei } from "./llm";
 import { invokeLLM, type Message } from "./_core/llm";
 import { nanoid } from "nanoid";
@@ -270,31 +271,31 @@ export function registerExtension3Routes(expressRouter: Router): void {
   });
 
   // ===== AUTO-UPDATE DO EDUCA-IA DESKTOP =====
-  // Camada 1: Hot-update assinado (Ed25519) dos 25 módulos — exige licença ativa (Bearer)
-  const getDesktopUpdatesDir = () =>
-    process.env.DESKTOP_UPDATES_DIR?.trim() || path.join(process.cwd(), "server", "desktop-updates");
-
+  // Camada 1: Hot-update assinado (Ed25519) dos 26 módulos — exige licença ativa (Bearer)
+  // Prioriza o release publicado pelo painel /admin no MySQL e usa server/desktop-updates como fallback.
   expressRouter.get("/api/desktop/vault-manifest.json", async (req: Request, res: Response) => {
     const decoded = await authorizeBearer(req, res);
     if (!decoded) return;
-    const manifestPath = path.join(getDesktopUpdatesDir(), "vault-manifest.json");
-    if (!fs.existsSync(manifestPath)) {
+    const active = await getActiveDesktopVault();
+    if (!active) {
       return res.status(404).json({ ok: false, error: "manifest_indisponivel" });
     }
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
-    return res.sendFile(manifestPath);
+    return res.send(active.manifestJson);
   });
 
   expressRouter.get("/api/desktop/vault.bin", async (req: Request, res: Response) => {
     const decoded = await authorizeBearer(req, res);
     if (!decoded) return;
-    const binPath = path.join(getDesktopUpdatesDir(), "vault.bin");
-    if (!fs.existsSync(binPath)) {
+    const active = await getActiveDesktopVault();
+    if (!active) {
       return res.status(404).json({ ok: false, error: "vault_indisponivel" });
     }
     res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Length", String(active.vaultBuffer.length));
     res.setHeader("Cache-Control", "no-store");
-    return res.sendFile(binPath);
+    return res.send(active.vaultBuffer);
   });
 
   // Camada 2: Auto-update completo do instalador .exe (electron-updater generic provider)
@@ -303,7 +304,7 @@ export function registerExtension3Routes(expressRouter: Router): void {
     if (!/^(latest\.yml|[A-Za-z0-9._-]+\.(exe|blockmap))$/.test(safeName)) {
       return res.status(404).end();
     }
-    const exeDir = process.env.DESKTOP_EXE_UPDATES_DIR?.trim() || path.join(getDesktopUpdatesDir(), "exe");
+    const exeDir = process.env.DESKTOP_EXE_UPDATES_DIR?.trim() || path.join(getBuiltinDesktopUpdatesDir(), "exe");
     const target = path.join(exeDir, safeName);
     if (!fs.existsSync(target)) {
       return res.status(404).end();
