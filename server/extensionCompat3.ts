@@ -168,18 +168,9 @@ function buildLicenseObject(license: {
     days_remaining: days,
     warning_days: 15,
     renewal_available: !expired && days <= 15,
-    plan: license.planCode || "planejapro",
+    plan: license.planCode === "educaia-anual" ? "Anual" : "Semestral",
     access_granted: !expired,
   };
-}
-
-function normalizeOwnerName(value: string): string {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
 }
 
 /**
