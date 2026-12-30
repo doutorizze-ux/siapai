@@ -25,9 +25,11 @@ export default function Checkout() {
   const [addressNumber, setAddressNumber] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [province, setProvince] = useState("");
+  const returnSearch = new URLSearchParams(window.location.search);
+  const initialPlan = returnSearch.get("plan") === "annual" ? "annual" : "semester";
+  const [planType, setPlanType] = useState<"semester" | "annual">(initialPlan);
   const [paymentMethod, setPaymentMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
   const [status, setStatus] = useState<Status>("form");
-  const returnSearch = new URLSearchParams(window.location.search);
   const paymentResult = returnSearch.get("payment");
   const returnToken = returnSearch.get("return");
   const [checkoutReturn, setCheckoutReturn] = useState<CheckoutReturnContext | null>(() => readCheckoutReturn(window.sessionStorage));
@@ -63,6 +65,8 @@ export default function Checkout() {
     }
     setStatus("loading");
     try {
+      const effectivePlan: "semester" | "annual" =
+        planType === "annual" && Number(product?.annualEnabled ?? 1) === 1 ? "annual" : "semester";
       const result = await createCheckout.mutateAsync(buildCheckoutPayload({
         email,
         name,
@@ -73,6 +77,7 @@ export default function Checkout() {
         postalCode,
         province,
         paymentMethod,
+        planType: effectivePlan,
       }));
       if (!result.checkoutUrl) throw new Error("O link de pagamento seguro não foi disponibilizado.");
       storeCheckoutReturn(window.sessionStorage, {
@@ -224,6 +229,53 @@ export default function Checkout() {
               </div>
             </div>
 
+            {Number(product.annualEnabled ?? 1) === 1 && (
+              <fieldset className="space-y-3 rounded-xl border border-border bg-white p-6">
+                <legend className="px-1 text-sm font-semibold text-foreground">Escolha o plano</legend>
+                <RadioGroup
+                  value={planType}
+                  onValueChange={(value) => setPlanType(value as "semester" | "annual")}
+                  className="grid gap-3 sm:grid-cols-2"
+                >
+                  <label
+                    htmlFor="plan-semester"
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
+                      planType === "semester"
+                        ? "border-[#0b1221] bg-secondary/70"
+                        : "border-border bg-white hover:border-foreground/30"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="font-code text-xs font-bold uppercase text-primary">Semestral</span>
+                      <RadioGroupItem id="plan-semester" value="semester" aria-label="Plano semestral" />
+                    </div>
+                    <span className="mt-2 block font-display text-2xl font-extrabold text-foreground">
+                      R$ {(product.priceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Válido até 30/06 ou 31/12.</span>
+                  </label>
+
+                  <label
+                    htmlFor="plan-annual"
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
+                      planType === "annual"
+                        ? "border-[#0b1221] bg-secondary/70"
+                        : "border-border bg-white hover:border-foreground/30"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="font-code text-xs font-bold uppercase text-emerald-700">Anual · 12 meses</span>
+                      <RadioGroupItem id="plan-annual" value="annual" aria-label="Plano anual" />
+                    </div>
+                    <span className="mt-2 block font-display text-2xl font-extrabold text-foreground">
+                      R$ {((product.annualPriceCents ?? 24990) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">12 meses corridos de acesso.</span>
+                  </label>
+                </RadioGroup>
+              </fieldset>
+            )}
+
             <fieldset className="space-y-3 rounded-xl border border-border bg-white p-6">
               <legend className="px-1 text-sm font-semibold text-foreground">Forma de pagamento</legend>
               <RadioGroup
@@ -268,17 +320,23 @@ export default function Checkout() {
             <div className="flex items-center justify-between rounded-xl border border-[#0b1221] bg-[#0b1221] p-5 text-white">
               <div>
                 <p className="font-code text-xs uppercase tracking-wider text-emerald-400">
-                  Educa-IA · Plano semestral
+                  Educa-IA · {planType === "annual" && Number(product.annualEnabled ?? 1) === 1 ? "Plano anual (12 meses)" : "Plano semestral"}
                 </p>
                 <p className="font-display mt-1 text-3xl font-semibold">
-                  R$ {(product.priceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  R$ {(
+                    (planType === "annual" && Number(product.annualEnabled ?? 1) === 1
+                      ? (product.annualPriceCents ?? 24990)
+                      : product.priceCents) / 100
+                  ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </p>
               </div>
               <ShieldCheck className="h-8 w-8 text-emerald-400/80" />
             </div>
 
             <p className="-mt-2 text-center text-xs text-muted-foreground">
-              A validade termina em 30/06 ou 31/12, conforme o semestre de confirmação do pagamento.
+              {planType === "annual" && Number(product.annualEnabled ?? 1) === 1
+                ? "Plano anual: 12 meses corridos de acesso a partir da confirmação do pagamento."
+                : "A validade termina em 30/06 ou 31/12, conforme o semestre de confirmação do pagamento."}
             </p>
 
             <Button

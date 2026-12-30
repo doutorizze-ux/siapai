@@ -1,7 +1,7 @@
 import { getDb } from "./db";
 import { type InsertLicense, type License, type ProductSettings } from "../drizzle/schema";
 import { nanoid } from "nanoid";
-import { getSemesterExpiryDate, SEMESTER_PLAN_DESCRIPTION } from "./licensePeriod";
+import { ANNUAL_PLAN_DESCRIPTION, getExpiryDateForPlanCode, getSemesterExpiryDate, SEMESTER_PLAN_DESCRIPTION } from "./licensePeriod";
 
 // O schema SQL usa snake_case; manter este nome centralizado evita divergência
 // entre a rotina de inicialização e as consultas de produção.
@@ -122,9 +122,9 @@ export async function updateProductSettings(patch: Partial<ProductSettings>) {
 async function createDefaultSettings(): Promise<ProductSettings> {
   const pool = getDbOrThrow();
   await pool.query(
-    `INSERT INTO ${PRODUCT_SETTINGS_TABLE} (name, priceCents, installmentCount, currency, description, expiryDate, asaasMode)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ["SiapAI", 5990, 6, "BRL", SEMESTER_PLAN_DESCRIPTION, new Date("2026-12-31T00:00:00Z"), "sandbox"]
+    `INSERT INTO ${PRODUCT_SETTINGS_TABLE} (name, priceCents, installmentCount, currency, description, annualEnabled, annualPriceCents, annualDescription, expiryDate, asaasMode)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ["Educa-IA", 15990, 6, "BRL", SEMESTER_PLAN_DESCRIPTION, 1, 24990, ANNUAL_PLAN_DESCRIPTION, new Date("2026-12-31T00:00:00Z"), "sandbox"]
   );
   const [rows] = await pool.query(
     productSettingsSelectSql()
@@ -148,7 +148,7 @@ export async function activateLicenseByPayment(email: string, paymentId: string,
     await updateLicense(pending.id, {
       active: 1,
       startDate: new Date().toISOString().slice(0, 10),
-      expiresAt: getSemesterExpiryDate(),
+      expiresAt: getExpiryDateForPlanCode(pending.planCode),
     });
     return { activated: true, licenseId: pending.id };
   }

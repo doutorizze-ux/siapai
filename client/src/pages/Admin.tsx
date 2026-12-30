@@ -127,12 +127,18 @@ function PriceManager() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
+  const [annualEnabled, setAnnualEnabled] = useState(true);
+  const [annualPrice, setAnnualPrice] = useState("");
+  const [annualDescription, setAnnualDescription] = useState("");
 
   const openEdit = () => {
     if (settings) {
       setName(settings.name);
       setPrice(String(settings.priceCents / 100));
       setDescription(settings.description ?? "");
+      setAnnualEnabled(Number(settings.annualEnabled ?? 1) === 1);
+      setAnnualPrice(String((settings.annualPriceCents ?? 24990) / 100));
+      setAnnualDescription(settings.annualDescription ?? "");
       setOpen(true);
     }
   };
@@ -140,13 +146,29 @@ function PriceManager() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cents = Math.round(parseFloat(price.replace(",", ".")) * 100);
-    if (!name || isNaN(cents) || cents <= 0) return;
+    const annualCents = Math.round(parseFloat(annualPrice.replace(",", ".")) * 100);
+    if (!name || isNaN(cents) || cents <= 0) {
+      toast.error("Informe um valor válido para o plano semestral.");
+      return;
+    }
+    if (annualEnabled && (isNaN(annualCents) || annualCents <= 0)) {
+      toast.error("Informe um valor válido para o plano anual.");
+      return;
+    }
     try {
-      await update.mutateAsync({ name, priceCents: cents, description });
+      await update.mutateAsync({
+        name,
+        priceCents: cents,
+        description,
+        annualEnabled: annualEnabled ? 1 : 0,
+        ...(annualCents > 0 ? { annualPriceCents: annualCents } : {}),
+        annualDescription,
+      });
       utils.admin.getProductSettings.invalidate();
+      utils.commerce.productInfo.invalidate();
       refetch();
       setOpen(false);
-      toast.success("Preço do plano atualizado.");
+      toast.success("Planos semestral e anual atualizados.");
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -156,36 +178,79 @@ function PriceManager() {
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-4">
         <div>
-          <CardTitle>Preço do plano</CardTitle>
+          <CardTitle>Preços dos planos (Semestral e Anual)</CardTitle>
           <CardDescription>Alteração refletida automaticamente na landing page e no checkout.</CardDescription>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={openEdit}>
-              <Edit2 className="h-3.5 w-3.5" /> Editar
+              <Edit2 className="h-3.5 w-3.5" /> Editar planos
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>Editar plano</DialogTitle>
+              <DialogTitle>Editar planos (Semestral e Anual)</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="pname">Nome do plano</Label>
-                <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} required />
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-3 rounded-xl border p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">Plano Semestral</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pname">Nome do produto</Label>
+                  <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Educa-IA" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pprice">Preço Semestral (R$)</Label>
+                  <Input id="pprice" type="number" step="0.01" min="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pdesc">Descrição comercial (Semestral)</Label>
+                  <Textarea id="pdesc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={2000} placeholder="Ex.: Acesso ao Educa-IA até o fim do semestre (30/06 ou 31/12). Pagamento único, sem mensalidade." />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pprice">Preço (R$)</Label>
-                <Input id="pprice" type="number" step="0.01" min="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required />
+
+              <div className="space-y-3 rounded-xl border p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Plano Anual (12 meses)</p>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={annualEnabled}
+                      onChange={(e) => setAnnualEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-600"
+                    />
+                    Exibir no site
+                  </label>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="aprice">Preço Anual (R$)</Label>
+                  <Input
+                    id="aprice"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={annualPrice}
+                    onChange={(e) => setAnnualPrice(e.target.value)}
+                    disabled={!annualEnabled}
+                    required={annualEnabled}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adesc">Descrição comercial (Anual)</Label>
+                  <Textarea
+                    id="adesc"
+                    value={annualDescription}
+                    onChange={(e) => setAnnualDescription(e.target.value)}
+                    disabled={!annualEnabled}
+                    rows={3}
+                    maxLength={2000}
+                    placeholder="Ex.: Acesso completo ao Educa-IA por 12 meses corridos, sem mensalidade."
+                  />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pdesc">Descrição do plano</Label>
-                <Textarea id="pdesc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={2000} placeholder="Ex.: Acesso ao SiapAI por semestre, incluindo Planejamento, Frequência, PEI, Correção de Avaliações e Ranking por Blocos." />
-                <p className="text-xs text-muted-foreground">Este texto aparece no preço público e no checkout.</p>
-              </div>
+
               <Button type="submit" className="w-full" disabled={update.isPending}>
                 {update.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Salvar
+                Salvar alterações
               </Button>
             </form>
           </DialogContent>
@@ -193,24 +258,46 @@ function PriceManager() {
       </CardHeader>
       <CardContent>
         {settings ? (
-          <div className="grid sm:grid-cols-3 gap-4 text-sm">
-            <div>
-              <p className="text-muted-foreground">Plano</p>
-              <p className="font-semibold">{settings.name}</p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 text-sm">
+              <div>
+                <span className="text-muted-foreground">Produto: </span>
+                <span className="font-semibold">{settings.name}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Modo de pagamento: </span>
+                <span className="font-semibold">{settings.asaasMode === "sandbox" ? "Sandbox (teste)" : "Produção"}</span>
+              </div>
             </div>
-            <div>
-              <p className="text-muted-foreground">Preço</p>
-              <p className="font-semibold text-xl">
-                R$ {(settings.priceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Modo de pagamento</p>
-              <p className="font-semibold">{settings.asaasMode === "sandbox" ? "Sandbox (teste)" : "Produção"}</p>
-            </div>
-            <div className="sm:col-span-3">
-              <p className="text-muted-foreground">Descrição comercial</p>
-              <p className="mt-1 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed">{settings.description || "Nenhuma descrição cadastrada."}</p>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border bg-secondary/30 p-4 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold">Plano Semestral</p>
+                  <Badge variant="default">Ativo</Badge>
+                </div>
+                <p className="mt-2 text-2xl font-bold">
+                  R$ {(settings.priceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </p>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                  {settings.description || "Nenhuma descrição cadastrada."}
+                </p>
+              </div>
+
+              <div className="rounded-xl border bg-secondary/30 p-4 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold">Plano Anual (12 meses)</p>
+                  <Badge variant={Number(settings.annualEnabled ?? 1) === 1 ? "default" : "secondary"}>
+                    {Number(settings.annualEnabled ?? 1) === 1 ? "Ativo no site" : "Oculto"}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-2xl font-bold">
+                  R$ {((settings.annualPriceCents ?? 24990) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </p>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                  {settings.annualDescription || "Acesso completo por 12 meses a partir da confirmação do pagamento."}
+                </p>
+              </div>
             </div>
           </div>
         ) : (
@@ -233,11 +320,12 @@ function LicenseManager() {
 
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [planType, setPlanType] = useState<"semester" | "annual">("semester");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await create.mutateAsync({ email });
+      const res = await create.mutateAsync({ email, planType });
       if (res.code) {
         await navigator.clipboard.writeText(res.code);
         toast.success(`Licença criada! Código ${res.code} copiado.`);
@@ -247,6 +335,7 @@ function LicenseManager() {
       await invalidate();
       setOpen(false);
       setEmail("");
+      setPlanType("semester");
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -279,7 +368,23 @@ function LicenseManager() {
                 <Label htmlFor="lemail">E-mail do cliente</Label>
                 <Input id="lemail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="cliente@exemplo.com" />
               </div>
-              <p className="rounded-lg bg-secondary p-3 text-sm text-muted-foreground">A licença seguirá a validade do semestre-calendário atual: até 30/06 ou 31/12.</p>
+              <div className="space-y-1.5">
+                <Label htmlFor="lplan">Tipo de plano</Label>
+                <select
+                  id="lplan"
+                  value={planType}
+                  onChange={(e) => setPlanType(e.target.value as "semester" | "annual")}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="semester">Plano Semestral (até 30/06 ou 31/12)</option>
+                  <option value="annual">Plano Anual (12 meses corridos)</option>
+                </select>
+              </div>
+              <p className="rounded-lg bg-secondary p-3 text-sm text-muted-foreground">
+                {planType === "annual"
+                  ? "A licença anual terá validade de 12 meses corridos a partir de hoje."
+                  : "A licença semestral seguirá a validade do semestre-calendário atual: até 30/06 ou 31/12."}
+              </p>
               <Button type="submit" className="w-full" disabled={create.isPending}>
                 {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 Gerar licença

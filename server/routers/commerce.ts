@@ -16,7 +16,15 @@ import {
   updateProductSettings,
 } from "../db.licenses";
 import { createTutorial, deleteTutorial, getAllTutorials, getNextTutorialOrder, getPublishedTutorials, updateTutorial } from "../db.tutorials";
-import { getSemesterExpiryDate, getSemesterExpiryLabel, SEMESTER_PLAN_DESCRIPTION } from "../licensePeriod";
+import {
+  ANNUAL_PLAN_DESCRIPTION,
+  getAnnualExpiryDate,
+  getAnnualExpiryLabel,
+  getExpiryDateForPlanCode,
+  getSemesterExpiryDate,
+  getSemesterExpiryLabel,
+  SEMESTER_PLAN_DESCRIPTION,
+} from "../licensePeriod";
 import { normalizeSiapPaymentMethod, shouldActivateLicenseForPaymentEvent, shouldDeactivateLicenseForPaymentEvent } from "../paymentLifecycle";
 import { matchesCheckoutActivationContext } from "../checkoutActivation";
 import { findPendingLicenseForAsaasPayment } from "../asaasWebhookPaymentMatch";
@@ -93,11 +101,18 @@ export function getEffectiveProductDescription(description: string | null | unde
   return description?.trim() || SEMESTER_PLAN_DESCRIPTION;
 }
 
+export function getEffectiveAnnualDescription(description: string | null | undefined) {
+  return description?.trim() || ANNUAL_PLAN_DESCRIPTION;
+}
+
 async function getEffectiveProductSettings() {
   const settings = await getProductSettings();
   return {
     ...settings,
     description: getEffectiveProductDescription(settings.description),
+    annualEnabled: settings.annualEnabled === undefined || settings.annualEnabled === null ? 1 : Number(settings.annualEnabled) ? 1 : 0,
+    annualPriceCents: Number(settings.annualPriceCents) > 0 ? Number(settings.annualPriceCents) : 24990,
+    annualDescription: getEffectiveAnnualDescription(settings.annualDescription),
     asaasMode: getConfiguredAsaasMode(),
   };
 }
@@ -195,10 +210,11 @@ export const commerceRouter = router({
         postalCode: postalCodeSchema,
         province: z.string().trim().min(2, "Informe o bairro.").max(120),
         paymentMethod: z.enum(["PIX", "CREDIT_CARD"]),
+        planType: z.enum(["semester", "annual"]).optional().default("semester"),
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const settings = await getProductSettings();
+      const settings = await getEffectiveProductSettings();
       if (!process.env.ASAAS_API_KEY) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
@@ -206,9 +222,26 @@ export const commerceRouter = router({
         });
       }
 
-      // Evitar checkout hospedado duplicado pendente para o mesmo e-mail.
+      const isAnnual = input.planType === "annual";
+      if (isAnnual && settings.annualEnabled !== 1) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "O plano anual não está disponível no momento.",
+        });
+      }
+
+      const chosenPlanCode = isAnnual ? "educaia-anual" : "planejapro";
+      const chosenPriceCents = isAnnual ? settings.annualPriceCents : settings.priceCents;
+      const chosenExpiry = isAnnual ? getAnnualExpiryDate() : getSemesterExpiryDate();
+      const chosenDescription = isAnnual
+        ? `${settings.name} - Plano anual até ${getAnnualExpiryLabel()}`
+        : `${settings.name} - Plano semestral até ${getSemesterExpiryLabel()}`;
+
+      // Evitar checkout hospedado duplicado pendente para o mesmo e-mail, plano e método.
       const existing = await getLicensesByEmail(input.email);
-      const pendingLicenses = existing.filter((r) => r.active === 0 && r.paymentId && r.paymentId !== "__pending__");
+      const pendingLicenses = existing.filter(
+        (r) => r.active === 0 && r.paymentId && r.paymentId !== "__pending__" && r.planCode === chosenPlanCode,
+      );
       for (const pending of pendingLicenses) {
         try {
           const checkout = await asaasGetHostedCheckout(pending.paymentId!);
@@ -232,8 +265,8 @@ export const commerceRouter = router({
         email: input.email,
         code: "",
         active: 0,
-        planCode: "planejapro",
-        expiresAt: getSemesterExpiryDate(),
+        planCode: chosenPlanCode,
+        expiresAt: chosenExpiry,
         paymentId: "__pending__",
       });
       const returnToken = createCheckoutReturnToken(license.id);
@@ -248,9 +281,9 @@ export const commerceRouter = router({
           addressNumber: input.addressNumber,
           postalCode: input.postalCode,
           province: input.province,
-          value: settings.priceCents / 100,
+          value: chosenPriceCents / 100,
           externalReference: `${extRef}|${license.id}`,
-          description: `${settings.name} - Plano semestral até ${getSemesterExpiryLabel()}`,
+          description: chosenDescription,
           paymentMethod: input.paymentMethod as CheckoutPaymentMethod,
           callback: getCheckoutCallbacks(ctx.req, returnToken),
         });
@@ -363,7 +396,7 @@ export async function handleAsaasWebhook(body: unknown) {
         await updateLicense(license.id, {
           active: 1,
           startDate: new Date(),
-          expiresAt: getSemesterExpiryDate(),
+          expiresAt: getExpiryDateForPlanCode(license.planCode),
           paymentId,
           customerId: customerId ?? license.customerId,
         });
@@ -380,7 +413,7 @@ export async function handleAsaasWebhook(body: unknown) {
       await updateLicense(pending.id, {
         active: 1,
         startDate: new Date(),
-        expiresAt: getSemesterExpiryDate(),
+        expiresAt: getExpiryDateForPlanCode(pending.planCode),
         paymentId,
         customerId: customerId ?? pending.customerId,
       });
@@ -424,16 +457,18 @@ export const adminRouter = router({
       z.object({
         email: emailSchema,
         code: z.string().trim().min(0).max(64).optional(),
+        planType: z.enum(["semester", "annual"]).optional().default("semester"),
       }),
     )
     .mutation(async ({ input }) => {
+      const isAnnual = input.planType === "annual";
       const license = await createLicense({
         email: input.email,
         code: input.code ?? "",
         active: 1,
-        planCode: "planejapro",
+        planCode: isAnnual ? "educaia-anual" : "planejapro",
         startDate: new Date(),
-        expiresAt: getSemesterExpiryDate(),
+        expiresAt: isAnnual ? getAnnualExpiryDate() : getSemesterExpiryDate(),
       });
       return { code: license.code };
     }),
@@ -459,6 +494,9 @@ export const adminRouter = router({
         priceCents: z.number().int().min(100).max(99999999).optional(),
         installmentCount: z.number().int().min(1).max(12).optional(),
         description: z.string().max(2000).optional(),
+        annualEnabled: z.number().int().min(0).max(1).optional(),
+        annualPriceCents: z.number().int().min(100).max(99999999).optional(),
+        annualDescription: z.string().max(2000).optional(),
         expiryDate: z.string().optional(),
         asaasMode: z.enum(["sandbox", "production"]).optional(),
       }),

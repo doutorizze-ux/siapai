@@ -646,9 +646,16 @@ function Tutorials() {
 
 function Pricing() {
   const { data, isLoading } = trpc.commerce.productInfo.useQuery();
-  const price = data
-    ? (data.priceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })
-    : "59,90";
+  const semesterCents = data?.priceCents ?? 15990;
+  const annualEnabled = data ? Number(data.annualEnabled ?? 1) === 1 : true;
+  const annualCents = data?.annualPriceCents ?? 24990;
+  const semesterPrice = (semesterCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+  const annualPrice = (annualCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+  const savingsCents = semesterCents * 2 - annualCents;
+  const savingsText =
+    savingsCents > 0
+      ? `Economize R$ ${(savingsCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+      : "12 meses de acesso";
 
   const included = [
     "Aplicativo desktop Educa-IA para Windows",
@@ -664,55 +671,92 @@ function Pricing() {
   return (
     <section id="preco" className="scroll-mt-16 border-b border-border bg-[#f4f7fb] py-16 md:py-24">
       <div className="container">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6">
-            <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              Investimento transparente
-            </p>
-            <h2
-              className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
-              style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
-            >
-              Pagamento único por semestre. Sem mensalidade.
-            </h2>
-            <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-muted-foreground">
-              Pague uma única vez via Pix ou cartão e utilize todos os módulos do Educa-IA até o
-              final do semestre-calendário (30/06 para compras no 1º semestre ou 31/12 no 2º semestre).
-            </p>
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+            Investimento transparente
+          </p>
+          <h2
+            className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
+            style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
+          >
+            Escolha o plano ideal para o seu ano letivo.
+          </h2>
+          <p className="mt-3 text-base text-muted-foreground">
+            Pagamento único via Pix ou cartão de crédito, sem mensalidade recorrente e com liberação imediata no e-mail.
+          </p>
+        </div>
 
-            <div className="mt-7 space-y-3 border-t border-border pt-6 text-sm text-muted-foreground">
-              <p className="flex items-start gap-2.5">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>
-                  <strong className="font-semibold text-foreground">Liberação imediata:</strong>{" "}
-                  assim que o Asaas confirma o pagamento, sua licença fica ativa no e-mail cadastrado.
-                </span>
+        <div className={`mx-auto mt-10 grid gap-6 ${annualEnabled ? "max-w-4xl md:grid-cols-2" : "max-w-md"}`}>
+          {/* Plano Semestral */}
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+            <div className="border-b border-border bg-slate-50 px-7 py-6">
+              <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                Educa-IA · Plano semestral
               </p>
-              <p className="flex items-start gap-2.5">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>
-                  <strong className="font-semibold text-foreground">Ambiente seguro:</strong>{" "}
-                  cobrança processada diretamente pelo Asaas — não armazenamos dados de cartão.
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+                  {isLoading ? <Loader2 className="h-9 w-9 animate-spin" /> : `R$ ${semesterPrice}`}
                 </span>
+                <span className="text-sm text-muted-foreground">pagamento único</span>
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+                {data?.description || "Acesso válido até o fim do semestre-calendário (30/06 ou 31/12)."}
               </p>
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-7">
+              <ul className="space-y-2.5">
+                {included.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-7">
+                <Link href="/checkout?plan=semester">
+                  <Button
+                    size="lg"
+                    variant={annualEnabled ? "outline" : "default"}
+                    className={
+                      annualEnabled
+                        ? "h-auto w-full rounded-xl border-[#0b1221] py-3.5 text-sm font-extrabold text-[#0b1221] hover:bg-slate-100"
+                        : "h-auto w-full rounded-xl bg-emerald-500 py-3.5 text-sm font-extrabold text-[#05131b] hover:bg-emerald-400"
+                    }
+                  >
+                    Escolher plano semestral
+                    <ArrowRight className="ml-1.5 h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-[#0b1221] bg-white shadow-[0_24px_60px_-20px_rgba(11,18,33,0.22)]">
+          {/* Plano Anual (exibido quando ativado no Admin) */}
+          {annualEnabled && (
+            <div className="flex flex-col overflow-hidden rounded-2xl border-2 border-[#0b1221] bg-white shadow-[0_24px_60px_-20px_rgba(11,18,33,0.24)]">
               <div className="bg-[#0b1221] px-7 py-6 text-white">
-                <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-emerald-400">
-                  Educa-IA · Plano semestral
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-emerald-400">
+                    Educa-IA · Plano anual
+                  </p>
+                  <span className="rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                    {savingsText}
+                  </span>
+                </div>
                 <div className="mt-3 flex items-baseline gap-2">
                   <span className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-                    {isLoading ? <Loader2 className="h-9 w-9 animate-spin" /> : `R$ ${price}`}
+                    {isLoading ? <Loader2 className="h-9 w-9 animate-spin" /> : `R$ ${annualPrice}`}
                   </span>
-                  <span className="text-sm text-slate-300">pagamento único</span>
+                  <span className="text-sm text-slate-300">pagamento único · 12 meses</span>
                 </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                  {data?.annualDescription || "Acesso completo por 12 meses corridos a partir da confirmação do pagamento."}
+                </p>
               </div>
 
-              <div className="p-7">
+              <div className="flex flex-1 flex-col justify-between p-7">
                 <ul className="space-y-2.5">
                   {included.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
@@ -720,22 +764,37 @@ function Pricing() {
                       <span>{item}</span>
                     </li>
                   ))}
+                  <li className="flex items-start gap-2.5 text-sm font-semibold text-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>Cobertura completa por 12 meses sem precisar renovar no meio do ano</span>
+                  </li>
                 </ul>
 
                 <div className="mt-7">
-                  <Link href="/checkout">
+                  <Link href="/checkout?plan=annual">
                     <Button
                       size="lg"
                       className="h-auto w-full rounded-xl bg-emerald-500 py-3.5 text-sm font-extrabold text-[#05131b] hover:bg-emerald-400"
                     >
-                      Comprar agora — Pix ou cartão
+                      Escolher plano anual
                       <ArrowRight className="ml-1.5 h-4 w-4" />
                     </Button>
                   </Link>
                 </div>
               </div>
             </div>
-          </div>
+          )}
+        </div>
+
+        <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Liberação automática no e-mail após confirmação no Asaas
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-4 w-4 text-primary" />
+            Pix ou cartão de crédito em ambiente seguro
+          </span>
         </div>
       </div>
     </section>

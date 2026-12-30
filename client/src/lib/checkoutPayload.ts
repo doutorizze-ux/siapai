@@ -1,4 +1,5 @@
 export type CheckoutPaymentMethod = "PIX" | "CREDIT_CARD";
+export type CheckoutPlanType = "semester" | "annual";
 
 export interface CheckoutFormValues {
   email: string;
@@ -10,6 +11,7 @@ export interface CheckoutFormValues {
   postalCode: string;
   province: string;
   paymentMethod: CheckoutPaymentMethod;
+  planType?: CheckoutPlanType;
 }
 
 /** Preserva a máscara na interface e envia somente os dígitos ao servidor. */

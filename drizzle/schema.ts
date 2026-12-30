@@ -46,11 +46,14 @@ export type InsertLicense = typeof licenses.$inferInsert;
 
 export const productSettings = mysqlTable("product_settings", {
   id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 255 }).default("PlanejaPro SIAP").notNull(),
+  name: varchar("name", { length: 255 }).default("Educa-IA").notNull(),
   priceCents: int("priceCents").default(5990).notNull(),
   installmentCount: int("installmentCount").default(6).notNull(),
   currency: varchar("currency", { length: 8 }).default("BRL").notNull(),
   description: text("description"),
+  annualEnabled: tinyint("annualEnabled").default(1).notNull(),
+  annualPriceCents: int("annualPriceCents").default(24990).notNull(),
+  annualDescription: text("annualDescription"),
   expiryDate: date("expiryDate").notNull(),
   asaasMode: mysqlEnum("asaasMode", ["sandbox", "production"]).default("sandbox").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

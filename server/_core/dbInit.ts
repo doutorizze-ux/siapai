@@ -40,11 +40,14 @@ CREATE TABLE IF NOT EXISTS licenses (
 
 CREATE TABLE IF NOT EXISTS product_settings (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL DEFAULT 'SiapAI',
+  name VARCHAR(255) NOT NULL DEFAULT 'Educa-IA',
   priceCents INT NOT NULL DEFAULT 5990,
   installmentCount INT NOT NULL DEFAULT 6,
   currency VARCHAR(8) NOT NULL DEFAULT 'BRL',
   description VARCHAR(1000) NULL,
+  annualEnabled TINYINT(1) NOT NULL DEFAULT 1,
+  annualPriceCents INT NOT NULL DEFAULT 24990,
+  annualDescription VARCHAR(1000) NULL,
   expiryDate DATE NOT NULL,
   asaasMode VARCHAR(32) NOT NULL DEFAULT 'sandbox',
   createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
@@ -199,18 +202,21 @@ export async function initializeDatabase(): Promise<void> {
       await conn.query(stmt);
     }
 
-    // Garante colunas de vínculo de titular/dispositivo em bancos já existentes (migração segura)
+    // Garante colunas de vínculo de titular/dispositivo e plano anual em bancos já existentes (migração segura)
     for (const colDef of [
-      { name: "boundSiapName", sql: "ALTER TABLE licenses ADD COLUMN boundSiapName VARCHAR(255) NULL AFTER paymentId" },
-      { name: "boundDeviceSeed", sql: "ALTER TABLE licenses ADD COLUMN boundDeviceSeed VARCHAR(128) NULL AFTER boundSiapName" },
+      { table: "licenses", name: "boundSiapName", sql: "ALTER TABLE licenses ADD COLUMN boundSiapName VARCHAR(255) NULL AFTER paymentId" },
+      { table: "licenses", name: "boundDeviceSeed", sql: "ALTER TABLE licenses ADD COLUMN boundDeviceSeed VARCHAR(128) NULL AFTER boundSiapName" },
+      { table: "product_settings", name: "annualEnabled", sql: "ALTER TABLE product_settings ADD COLUMN annualEnabled TINYINT(1) NOT NULL DEFAULT 1 AFTER description" },
+      { table: "product_settings", name: "annualPriceCents", sql: "ALTER TABLE product_settings ADD COLUMN annualPriceCents INT NOT NULL DEFAULT 24990 AFTER annualEnabled" },
+      { table: "product_settings", name: "annualDescription", sql: "ALTER TABLE product_settings ADD COLUMN annualDescription VARCHAR(1000) NULL AFTER annualPriceCents" },
     ]) {
       const [colRows] = await conn.query(
-        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'licenses' AND COLUMN_NAME = ?`,
-        [colDef.name]
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [colDef.table, colDef.name]
       );
       if ((colRows as unknown[]).length === 0) {
         await conn.query(colDef.sql);
-        console.log(`[dbInit] coluna licenses.${colDef.name} adicionada.`);
+        console.log(`[dbInit] coluna ${colDef.table}.${colDef.name} adicionada.`);
       }
     }
 
