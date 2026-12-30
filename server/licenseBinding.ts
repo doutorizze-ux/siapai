@@ -1,6 +1,8 @@
 export const DEFAULT_DESKTOP_INSTALLER_VERSION = "1.3.0";
 export const DEFAULT_DESKTOP_INSTALLER_URL =
   "https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-Setup-1.3.0.exe";
+export const DEFAULT_DESKTOP_MAC_INSTALLER_URL =
+  "https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-1.3.0-Mac.dmg";
 
 export function normalizeOwnerName(value: string | null | undefined): string {
   return String(value || "")

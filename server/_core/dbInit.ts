@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS product_settings (
   annualPriceCents INT NOT NULL DEFAULT 24990,
   annualDescription VARCHAR(1000) NULL,
   desktopInstallerUrl VARCHAR(1000) NULL,
+  desktopMacInstallerUrl VARCHAR(1000) NULL,
   desktopInstallerVersion VARCHAR(32) NULL,
   expiryDate DATE NOT NULL,
   asaasMode VARCHAR(32) NOT NULL DEFAULT 'sandbox',
@@ -235,7 +236,8 @@ export async function initializeDatabase(): Promise<void> {
       { table: "product_settings", name: "annualPriceCents", sql: "ALTER TABLE product_settings ADD COLUMN annualPriceCents INT NOT NULL DEFAULT 24990 AFTER annualEnabled" },
       { table: "product_settings", name: "annualDescription", sql: "ALTER TABLE product_settings ADD COLUMN annualDescription VARCHAR(1000) NULL AFTER annualPriceCents" },
       { table: "product_settings", name: "desktopInstallerUrl", sql: "ALTER TABLE product_settings ADD COLUMN desktopInstallerUrl VARCHAR(1000) NULL AFTER annualDescription" },
-      { table: "product_settings", name: "desktopInstallerVersion", sql: "ALTER TABLE product_settings ADD COLUMN desktopInstallerVersion VARCHAR(32) NULL AFTER desktopInstallerUrl" },
+      { table: "product_settings", name: "desktopMacInstallerUrl", sql: "ALTER TABLE product_settings ADD COLUMN desktopMacInstallerUrl VARCHAR(1000) NULL AFTER desktopInstallerUrl" },
+      { table: "product_settings", name: "desktopInstallerVersion", sql: "ALTER TABLE product_settings ADD COLUMN desktopInstallerVersion VARCHAR(32) NULL AFTER desktopMacInstallerUrl" },
     ]) {
       const [colRows] = await conn.query(
         `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,

@@ -143,11 +143,17 @@ export default function Checkout() {
                     aplicativo Educa-IA no seu Windows e informe este e-mail para começar.
                   </p>
                 </div>
-                <div>
+                <div className="flex flex-wrap items-center gap-2.5">
                   <a href="/baixar">
                     <Button type="button" className="gap-2 bg-emerald-600 text-white hover:bg-emerald-500">
                       <Download className="h-4 w-4" />
-                      Baixar Educa-IA para Windows (.exe)
+                      Baixar para Windows (.exe)
+                    </Button>
+                  </a>
+                  <a href="/baixar-mac">
+                    <Button type="button" variant="outline" className="gap-2">
+                      <Download className="h-4 w-4" />
+                      Baixar para Mac (.dmg)
                     </Button>
                   </a>
                 </div>
@@ -163,11 +169,17 @@ export default function Checkout() {
                     com o Asaas. Esta página atualiza sozinha assim que a confirmação chegar — você já pode baixar o aplicativo enquanto isso.
                   </p>
                 </div>
-                <div>
+                <div className="flex flex-wrap items-center gap-2.5">
                   <a href="/baixar">
                     <Button type="button" variant="outline" className="gap-2">
                       <Download className="h-4 w-4" />
-                      Baixar Educa-IA para Windows (.exe)
+                      Baixar para Windows (.exe)
+                    </Button>
+                  </a>
+                  <a href="/baixar-mac">
+                    <Button type="button" variant="outline" className="gap-2">
+                      <Download className="h-4 w-4" />
+                      Baixar para Mac (.dmg)
                     </Button>
                   </a>
                 </div>

@@ -237,7 +237,7 @@ function Hero() {
           <div className="lg:col-span-5">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-[#070d19]/75 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
               <Laptop className="h-3.5 w-3.5" />
-              Software Desktop Windows · SIAP Goiás
+              Software Desktop Windows &amp; Mac · SIAP Goiás
             </div>
 
             <h1
@@ -278,12 +278,19 @@ function Hero() {
               </a>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <a
+                href="/baixar-mac"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/8 px-3 py-1.5 text-xs font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:border-emerald-300/60 hover:bg-emerald-400/15 hover:text-white"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-300" />
+                Usa Mac? Baixar para macOS (.dmg)
+              </a>
               <a
                 href="#modulos"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-emerald-300"
               >
-                Ver os 6 módulos em detalhes
+                Ver os 6 módulos
                 <ArrowRight className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -911,6 +918,7 @@ function Footer() {
           <a href="#modulos" className="hover:text-white">Módulos</a>
           <a href="#tutoriais" className="hover:text-white">Tutoriais</a>
           <a href="/baixar" className="text-emerald-300 hover:text-emerald-200">Baixar Windows (.exe)</a>
+          <a href="/baixar-mac" className="text-emerald-300 hover:text-emerald-200">Baixar Mac (.dmg)</a>
           <Link href="/checkout" className="hover:text-white">Assinar</Link>
           <Link href="/privacy" className="hover:text-white">Privacidade</Link>
           <span className="text-xs text-slate-500">© {new Date().getFullYear()} Educa-IA</span>

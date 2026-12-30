@@ -148,6 +148,7 @@ function DesktopUpdateManager() {
 
   const [installerVersion, setInstallerVersion] = useState("");
   const [installerUrl, setInstallerUrl] = useState("");
+  const [macInstallerUrl, setMacInstallerUrl] = useState("");
   const [manifestText, setManifestText] = useState("");
   const [manifestFileName, setManifestFileName] = useState("");
   const [detectedVersion, setDetectedVersion] = useState<string | null>(null);
@@ -160,6 +161,7 @@ function DesktopUpdateManager() {
     if (settings) {
       setInstallerVersion(settings.desktopInstallerVersion || "1.3.0");
       setInstallerUrl(settings.desktopInstallerUrl || "");
+      setMacInstallerUrl(settings.desktopMacInstallerUrl || "");
     }
   }, [settings]);
 
@@ -169,11 +171,12 @@ function DesktopUpdateManager() {
       await updateSettings.mutateAsync({
         desktopInstallerVersion: installerVersion.trim() || "1.3.0",
         desktopInstallerUrl: installerUrl.trim(),
+        ...(macInstallerUrl.trim() ? { desktopMacInstallerUrl: macInstallerUrl.trim() } : {}),
       });
-      toast.success("Link do instalador Windows (.exe) atualizado! /baixar já aponta para a nova versão.");
+      toast.success("Links dos instaladores Windows e Mac atualizados!");
       refetchSettings();
     } catch (err) {
-      toast.error((err as Error).message || "Não foi possível salvar o link do instalador.");
+      toast.error((err as Error).message || "Não foi possível salvar os links dos instaladores.");
     }
   };
 
@@ -279,37 +282,43 @@ function DesktopUpdateManager() {
             <div>
               <h4 className="text-sm font-semibold flex items-center gap-1.5">
                 <Download className="h-4 w-4 text-primary" />
-                Instalador Windows (.exe) — Link fixo para professores
+                Instaladores Windows (.exe) e Mac (.dmg) — Links fixos
               </h4>
               <p className="text-xs text-muted-foreground">
-                Qualquer professor baixa sempre a última versão pelo link fixo <code className="font-mono font-semibold text-foreground">https://educaia.site/baixar</code> (também exibido após o pagamento).
+                Windows: <code className="font-mono font-semibold text-foreground">/baixar</code> · Mac (M1–M4 e Intel): <code className="font-mono font-semibold text-foreground">/baixar-mac</code>
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(`${window.location.origin}/baixar`);
-                  toast.success("Link /baixar copiado!");
+                  toast.success("Link Windows (/baixar) copiado!");
                 }}
               >
                 <Copy className="h-3.5 w-3.5" />
                 Copiar /baixar
               </Button>
-              <a href="/baixar" target="_blank" rel="noreferrer">
-                <Button type="button" variant="outline" size="sm">
-                  <Download className="h-3.5 w-3.5" />
-                  Testar download
-                </Button>
-              </a>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(`${window.location.origin}/baixar-mac`);
+                  toast.success("Link Mac (/baixar-mac) copiado!");
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copiar /baixar-mac
+              </Button>
             </div>
           </div>
 
           <div className="grid gap-3 md:grid-cols-4">
             <div className="space-y-1">
-              <Label htmlFor="inst-ver" className="text-xs">Versão do .exe</Label>
+              <Label htmlFor="inst-ver" className="text-xs">Versão</Label>
               <Input
                 id="inst-ver"
                 value={installerVersion}
@@ -319,7 +328,7 @@ function DesktopUpdateManager() {
               />
             </div>
             <div className="space-y-1 md:col-span-3">
-              <Label htmlFor="inst-url" className="text-xs">URL direta da GitHub Release (.exe)</Label>
+              <Label htmlFor="inst-url" className="text-xs">URL direta Windows (.exe)</Label>
               <Input
                 id="inst-url"
                 type="url"
@@ -331,10 +340,21 @@ function DesktopUpdateManager() {
             </div>
           </div>
 
+          <div className="space-y-1">
+            <Label htmlFor="inst-mac-url" className="text-xs">URL direta Mac universal (.dmg — M1/M2/M3/M4 e Intel)</Label>
+            <Input
+              id="inst-mac-url"
+              type="url"
+              value={macInstallerUrl}
+              onChange={(e) => setMacInstallerUrl(e.target.value)}
+              placeholder="https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-1.3.0-Mac.dmg"
+            />
+          </div>
+
           <div className="flex justify-end">
             <Button type="submit" size="sm" variant="secondary" disabled={updateSettings.isPending}>
               {updateSettings.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Salvar link do instalador
+              Salvar links dos instaladores
             </Button>
           </div>
         </form>

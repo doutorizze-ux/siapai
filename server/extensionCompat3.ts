@@ -21,6 +21,7 @@ import { getLicenseByCode, getLicensesByEmail, getProductSettings, isLicenseActi
 import { getActiveDesktopVault, getBuiltinDesktopUpdatesDir } from "./db.desktopUpdates";
 import {
   DEFAULT_DESKTOP_INSTALLER_URL,
+  DEFAULT_DESKTOP_MAC_INSTALLER_URL,
   deriveReleaseAssetUrl,
   evaluateLicenseBinding,
 } from "./licenseBinding";
@@ -344,6 +345,26 @@ export function registerExtension3Routes(expressRouter: Router): void {
 
   expressRouter.get("/baixar", handleInstallerDownload);
   expressRouter.get("/api/desktop/download", handleInstallerDownload);
+
+  const resolveMacInstallerUrl = async (): Promise<string> => {
+    try {
+      const settings = await getProductSettings();
+      const custom = String((settings as { desktopMacInstallerUrl?: string | null }).desktopMacInstallerUrl || "").trim();
+      if (custom && /^https:\/\//i.test(custom)) return custom;
+    } catch {
+      // fallback seguro abaixo
+    }
+    return DEFAULT_DESKTOP_MAC_INSTALLER_URL;
+  };
+
+  const handleMacInstallerDownload = async (_req: Request, res: Response) => {
+    const targetUrl = await resolveMacInstallerUrl();
+    res.setHeader("Cache-Control", "no-store");
+    return res.redirect(302, targetUrl);
+  };
+
+  expressRouter.get("/baixar-mac", handleMacInstallerDownload);
+  expressRouter.get("/api/desktop/download-mac", handleMacInstallerDownload);
 
   // Camada 2: Auto-update completo do instalador .exe (electron-updater generic provider)
   expressRouter.get("/updates/:filename", async (req: Request, res: Response) => {

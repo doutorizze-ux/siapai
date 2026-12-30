@@ -9,7 +9,9 @@ describe("chamada de conversão Educa-IA na página pública", () => {
     const home = readFileSync(homePath, "utf8");
 
     expect(home).toContain("Educa-IA");
-    expect(home).toContain("Assinar plano semestral");
+    expect(home).toContain("Assinar acesso");
+    expect(home).toContain("/baixar");
+    expect(home).toContain("/baixar-mac");
     expect(home).toContain("/checkout");
     expect(home).toContain("educaia-logo.png");
     expect(home).not.toContain("carregue no Chrome/Edge em modo desenvolvedor");
