@@ -14,6 +14,8 @@
  * O contrato de licenças é o mesmo da extensão v1.2.0 (tabela `licenses`, ativa por e-mail/código).
  */
 import type { Router, Request, Response } from "express";
+import fs from "node:fs";
+import path from "node:path";
 import jwt from "jsonwebtoken";
 import { getLicenseByCode, getLicensesByEmail, isLicenseActive, updateLicense } from "./db.licenses";
 import { generatePei } from "./llm";
@@ -265,6 +267,49 @@ export function registerExtension3Routes(expressRouter: Router): void {
   // Rota de diagnóstico: extensão/navegador podem fazer GET para confirmar conectividade
   expressRouter.get("/api/ping-extensao", (_req: Request, res: Response) => {
     res.json({ ok: true, timestamp: Date.now() });
+  });
+
+  // ===== AUTO-UPDATE DO EDUCA-IA DESKTOP =====
+  // Camada 1: Hot-update assinado (Ed25519) dos 25 módulos — exige licença ativa (Bearer)
+  const getDesktopUpdatesDir = () =>
+    process.env.DESKTOP_UPDATES_DIR?.trim() || path.join(process.cwd(), "server", "desktop-updates");
+
+  expressRouter.get("/api/desktop/vault-manifest.json", async (req: Request, res: Response) => {
+    const decoded = await authorizeBearer(req, res);
+    if (!decoded) return;
+    const manifestPath = path.join(getDesktopUpdatesDir(), "vault-manifest.json");
+    if (!fs.existsSync(manifestPath)) {
+      return res.status(404).json({ ok: false, error: "manifest_indisponivel" });
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.sendFile(manifestPath);
+  });
+
+  expressRouter.get("/api/desktop/vault.bin", async (req: Request, res: Response) => {
+    const decoded = await authorizeBearer(req, res);
+    if (!decoded) return;
+    const binPath = path.join(getDesktopUpdatesDir(), "vault.bin");
+    if (!fs.existsSync(binPath)) {
+      return res.status(404).json({ ok: false, error: "vault_indisponivel" });
+    }
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
+    return res.sendFile(binPath);
+  });
+
+  // Camada 2: Auto-update completo do instalador .exe (electron-updater generic provider)
+  expressRouter.get("/updates/:filename", (req: Request, res: Response) => {
+    const safeName = path.basename(String(req.params.filename || ""));
+    if (!/^(latest\.yml|[A-Za-z0-9._-]+\.(exe|blockmap))$/.test(safeName)) {
+      return res.status(404).end();
+    }
+    const exeDir = process.env.DESKTOP_EXE_UPDATES_DIR?.trim() || path.join(getDesktopUpdatesDir(), "exe");
+    const target = path.join(exeDir, safeName);
+    if (!fs.existsSync(target)) {
+      return res.status(404).end();
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.sendFile(target);
   });
 
   expressRouter.post("/api/auth/validate-email.php", handleValidateEmail);

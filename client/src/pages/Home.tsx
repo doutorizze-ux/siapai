@@ -745,8 +745,8 @@ function Pricing() {
                     {savingsText}
                   </span>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+                <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-display whitespace-nowrap text-4xl font-extrabold tracking-tight sm:text-5xl">
                     {isLoading ? <Loader2 className="h-9 w-9 animate-spin" /> : `R$ ${annualPrice}`}
                   </span>
                   <span className="text-sm text-slate-300">pagamento único · 12 meses</span>
