@@ -54,6 +54,8 @@ export const productSettings = mysqlTable("product_settings", {
   annualEnabled: tinyint("annualEnabled").default(1).notNull(),
   annualPriceCents: int("annualPriceCents").default(24990).notNull(),
   annualDescription: text("annualDescription"),
+  desktopInstallerUrl: varchar("desktopInstallerUrl", { length: 1000 }),
+  desktopInstallerVersion: varchar("desktopInstallerVersion", { length: 32 }),
   expiryDate: date("expiryDate").notNull(),
   asaasMode: mysqlEnum("asaasMode", ["sandbox", "production"]).default("sandbox").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

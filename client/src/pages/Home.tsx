@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import {
   ArrowRight,
   Check,
+  Download,
   Laptop,
   Loader2,
   Lock,
@@ -245,6 +246,16 @@ function Hero() {
                 >
                   Ver os 6 módulos
                 </Button>
+              </a>
+            </div>
+
+            <div className="mt-4">
+              <a
+                href="/baixar"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-emerald-300"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-400" />
+                Já possui licença? Baixar Educa-IA para Windows (.exe)
               </a>
             </div>
 

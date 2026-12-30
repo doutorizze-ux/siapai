@@ -35,6 +35,7 @@ import { normalizeSiapPaymentMethod, shouldActivateLicenseForPaymentEvent, shoul
 import { matchesCheckoutActivationContext } from "../checkoutActivation";
 import { findPendingLicenseForAsaasPayment } from "../asaasWebhookPaymentMatch";
 import { createCheckoutReturnToken, verifyCheckoutReturnToken } from "../checkoutReturnToken";
+import { DEFAULT_DESKTOP_INSTALLER_URL, DEFAULT_DESKTOP_INSTALLER_VERSION } from "../licenseBinding";
 
 const emailSchema = z.string().email("E-mail inválido").trim().toLowerCase();
 
@@ -119,6 +120,10 @@ async function getEffectiveProductSettings() {
     annualEnabled: settings.annualEnabled === undefined || settings.annualEnabled === null ? 1 : Number(settings.annualEnabled) ? 1 : 0,
     annualPriceCents: Number(settings.annualPriceCents) > 0 ? Number(settings.annualPriceCents) : 24990,
     annualDescription: getEffectiveAnnualDescription(settings.annualDescription),
+    desktopInstallerUrl:
+      (settings as { desktopInstallerUrl?: string | null }).desktopInstallerUrl?.trim() || DEFAULT_DESKTOP_INSTALLER_URL,
+    desktopInstallerVersion:
+      (settings as { desktopInstallerVersion?: string | null }).desktopInstallerVersion?.trim() || DEFAULT_DESKTOP_INSTALLER_VERSION,
     asaasMode: getConfiguredAsaasMode(),
   };
 }
@@ -491,6 +496,13 @@ export const adminRouter = router({
     return { success: true };
   }),
 
+  resetLicenseBinding: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await updateLicense(input.id, { boundSiapName: null, boundDeviceSeed: null });
+      return { success: true };
+    }),
+
   getProductSettings: adminProcedure.query(() => getEffectiveProductSettings()),
 
   updateProductSettings: adminProcedure
@@ -503,6 +515,14 @@ export const adminRouter = router({
         annualEnabled: z.number().int().min(0).max(1).optional(),
         annualPriceCents: z.number().int().min(100).max(99999999).optional(),
         annualDescription: z.string().max(2000).optional(),
+        desktopInstallerUrl: z
+          .string()
+          .trim()
+          .url("Informe uma URL HTTPS válida para o instalador (.exe).")
+          .refine((u) => /^https:\/\//i.test(u), "A URL do instalador precisa começar com https://")
+          .max(1000)
+          .optional(),
+        desktopInstallerVersion: z.string().trim().min(1).max(32).optional(),
         expiryDate: z.string().optional(),
         asaasMode: z.enum(["sandbox", "production"]).optional(),
       }),

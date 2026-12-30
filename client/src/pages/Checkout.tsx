@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, CheckCircle2, CreditCard, Loader2, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CreditCard, Download, Loader2, QrCode, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,26 +134,42 @@ export default function Checkout() {
             </div>
 
             {paymentResult === "success" && activationStatus.data?.active && (
-              <div role="status" className="rounded-xl border border-primary/35 bg-accent/60 p-4 text-sm text-foreground">
+              <div role="status" className="rounded-xl border border-primary/35 bg-accent/60 p-4 text-sm text-foreground space-y-3">
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <p>
                     <strong>Pagamento confirmado e licença ativa.</strong> O acesso já está liberado para{" "}
-                    <strong>{activationStatus.data.email ?? checkoutReturn?.email}</strong>. Abra o
-                    aplicativo Educa-IA e informe este e-mail para começar.
+                    <strong>{activationStatus.data.email ?? checkoutReturn?.email}</strong>. Baixe e instale o
+                    aplicativo Educa-IA no seu Windows e informe este e-mail para começar.
                   </p>
+                </div>
+                <div>
+                  <a href="/baixar">
+                    <Button type="button" className="gap-2 bg-emerald-600 text-white hover:bg-emerald-500">
+                      <Download className="h-4 w-4" />
+                      Baixar Educa-IA para Windows (.exe)
+                    </Button>
+                  </a>
                 </div>
               </div>
             )}
 
             {paymentResult === "success" && !activationStatus.data?.active && (
-              <div role="status" className="rounded-xl border border-primary/30 bg-accent/50 p-4 text-sm text-foreground">
+              <div role="status" className="rounded-xl border border-primary/30 bg-accent/50 p-4 text-sm text-foreground space-y-3">
                 <div className="flex items-start gap-2.5">
                   <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-primary" />
                   <p>
                     <strong>Pagamento concluído.</strong> Estamos confirmando a ativação da licença
-                    com o Asaas. Esta página atualiza sozinha assim que a confirmação chegar.
+                    com o Asaas. Esta página atualiza sozinha assim que a confirmação chegar — você já pode baixar o aplicativo enquanto isso.
                   </p>
+                </div>
+                <div>
+                  <a href="/baixar">
+                    <Button type="button" variant="outline" className="gap-2">
+                      <Download className="h-4 w-4" />
+                      Baixar Educa-IA para Windows (.exe)
+                    </Button>
+                  </a>
                 </div>
               </div>
             )}

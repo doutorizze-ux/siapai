@@ -17,8 +17,13 @@ import type { Router, Request, Response } from "express";
 import fs from "node:fs";
 import path from "node:path";
 import jwt from "jsonwebtoken";
-import { getLicenseByCode, getLicensesByEmail, isLicenseActive, updateLicense } from "./db.licenses";
+import { getLicenseByCode, getLicensesByEmail, getProductSettings, isLicenseActive, updateLicense } from "./db.licenses";
 import { getActiveDesktopVault, getBuiltinDesktopUpdatesDir } from "./db.desktopUpdates";
+import {
+  DEFAULT_DESKTOP_INSTALLER_URL,
+  deriveReleaseAssetUrl,
+  evaluateLicenseBinding,
+} from "./licenseBinding";
 import { generatePei } from "./llm";
 import { invokeLLM, type Message } from "./_core/llm";
 import { nanoid } from "nanoid";
@@ -35,17 +40,18 @@ function signToken(payload: object): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: TOKEN_TTL_SECONDS });
 }
 
-function decodeToken(token: string): { email: string; licenseId: number } | null {
+function decodeToken(token: string): { email: string; licenseId: number; deviceSeed?: string } | null {
   try {
-    const data = jwt.verify(token, JWT_SECRET) as { email?: string; licenseId?: number; sub?: string };
+    const data = jwt.verify(token, JWT_SECRET) as { email?: string; licenseId?: number; sub?: string; deviceSeed?: string };
+    const deviceSeed = typeof data.deviceSeed === "string" && data.deviceSeed.trim() ? data.deviceSeed.trim() : undefined;
     if (data.email && data.licenseId) {
-      return { email: data.email, licenseId: data.licenseId };
+      return { email: data.email, licenseId: data.licenseId, deviceSeed };
     }
     if (data.sub) {
       // sub = "{email}:{licenseId}"
       const [email, licenseId] = data.sub.split(":");
       if (email && licenseId) {
-        return { email, licenseId: Number(licenseId) };
+        return { email, licenseId: Number(licenseId), deviceSeed };
       }
     }
     return null;
@@ -54,7 +60,7 @@ function decodeToken(token: string): { email: string; licenseId: number } | null
   }
 }
 
-async function authorizeBearer(req: Request, res: Response): Promise<{ email: string; licenseId: number } | null> {
+async function authorizeBearer(req: Request, res: Response): Promise<{ email: string; licenseId: number; deviceSeed?: string } | null> {
   const header = req.header("Authorization") || "";
   const token = header.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
@@ -67,10 +73,9 @@ async function authorizeBearer(req: Request, res: Response): Promise<{ email: st
     return null;
   }
 
-  // A assinatura do JWT comprova que o token foi emitido pelo SiapAI, mas não
+  // A assinatura do JWT comprova que o token foi emitido pelo Educa-IA, mas não
   // substitui a consulta atual da licença: ela pode ter expirado, sido
-  // desativada ou removida depois do login. Todas as rotas de automação passam
-  // por este guarda, inclusive geração por IA e PEI.
+  // desativada, removida ou vinculada a outro computador depois do login.
   try {
     const licenses = await getLicensesByEmail(decoded.email);
     const license = licenses.find((item) => item.id === decoded.licenseId);
@@ -80,6 +85,17 @@ async function authorizeBearer(req: Request, res: Response): Promise<{ email: st
         error: "licenca_inativa",
         message: "Sua licença não está ativa. Regularize a licença antes de usar este recurso.",
         expired: true,
+        access_granted: false,
+      });
+      return null;
+    }
+
+    const boundSeed = String((license as { boundDeviceSeed?: string | null }).boundDeviceSeed || "").trim();
+    if (decoded.deviceSeed && boundSeed && decoded.deviceSeed !== boundSeed) {
+      res.status(403).json({
+        ok: false,
+        error: "computador_divergente",
+        message: "Esta licença está vinculada a outro computador. Fale com o suporte do Educa-IA caso tenha trocado de PC.",
         access_granted: false,
       });
       return null;
@@ -208,36 +224,46 @@ async function handleValidateEmail(req: Request, res: Response) {
       });
     }
 
-    // Trava anti-compartilhamento por titular no SIAP (vincula no primeiro uso e bloqueia outro professor)
-    const incomingOwner = normalizeOwnerName(siteUserName);
-    const boundOwner = normalizeOwnerName((license as { boundSiapName?: string | null }).boundSiapName || "");
-    if (incomingOwner) {
-      if (!boundOwner) {
-        try {
-          await updateLicense(license.id, {
-            boundSiapName: siteUserName.slice(0, 255),
-            ...(deviceSeed ? { boundDeviceSeed: deviceSeed.slice(0, 128) } : {}),
-          });
-        } catch (bindErr) {
-          console.warn("[Educa-IA] aviso ao gravar vínculo inicial da licença:", bindErr);
-        }
-      } else if (boundOwner !== incomingOwner) {
-        return res.json({
-          ok: false,
-          error: "titular_divergente",
-          message: "Esta licença já está vinculada a outro professor titular no SIAP. O compartilhamento de acesso não é permitido.",
-          access_granted: false,
-          user: null,
-          license: null,
-          renewal: null,
-        });
+    // Trava anti-compartilhamento em dupla camada:
+    // 1) 1 computador por licença (boundDeviceSeed)
+    // 2) 1 professor titular no SIAP (boundSiapName)
+    const binding = evaluateLicenseBinding({
+      boundSiapName: (license as { boundSiapName?: string | null }).boundSiapName,
+      boundDeviceSeed: (license as { boundDeviceSeed?: string | null }).boundDeviceSeed,
+      incomingSiapName: siteUserName,
+      incomingDeviceSeed: deviceSeed,
+    });
+
+    if (!binding.allowed) {
+      return res.json({
+        ok: false,
+        error: binding.error,
+        message: binding.message,
+        access_granted: false,
+        user: null,
+        license: null,
+        renewal: null,
+      });
+    }
+
+    if (binding.patch.boundDeviceSeed || binding.patch.boundSiapName) {
+      try {
+        await updateLicense(license.id, binding.patch);
+      } catch (bindErr) {
+        console.warn("[Educa-IA] aviso ao gravar vínculo inicial da licença:", bindErr);
       }
     }
 
     const days = daysRemaining(license);
     const renewalAvailable = days <= 15 && days > 0;
-    const token = signToken({ sub: `${license.email || email}:${license.id}`, email: license.email || email, licenseId: license.id });
-    const refreshToken = signToken({ sub: `${license.email || email}:${license.id}`, email: license.email || email, licenseId: license.id, refresh: true });
+    const tokenPayload = {
+      sub: `${license.email || email}:${license.id}`,
+      email: license.email || email,
+      licenseId: license.id,
+      ...(deviceSeed ? { deviceSeed: deviceSeed.slice(0, 128) } : {}),
+    };
+    const token = signToken(tokenPayload);
+    const refreshToken = signToken({ ...tokenPayload, refresh: true });
 
     return res.json({
       ok: true,
@@ -298,19 +324,46 @@ export function registerExtension3Routes(expressRouter: Router): void {
     return res.send(active.vaultBuffer);
   });
 
+  // Download direto do instalador Windows (.exe) — redireciona para a GitHub Release configurada no /admin
+  const resolveInstallerUrl = async (): Promise<string> => {
+    try {
+      const settings = await getProductSettings();
+      const custom = String((settings as { desktopInstallerUrl?: string | null }).desktopInstallerUrl || "").trim();
+      if (custom && /^https:\/\//i.test(custom)) return custom;
+    } catch {
+      // fallback seguro abaixo
+    }
+    return DEFAULT_DESKTOP_INSTALLER_URL;
+  };
+
+  const handleInstallerDownload = async (_req: Request, res: Response) => {
+    const targetUrl = await resolveInstallerUrl();
+    res.setHeader("Cache-Control", "no-store");
+    return res.redirect(302, targetUrl);
+  };
+
+  expressRouter.get("/baixar", handleInstallerDownload);
+  expressRouter.get("/api/desktop/download", handleInstallerDownload);
+
   // Camada 2: Auto-update completo do instalador .exe (electron-updater generic provider)
-  expressRouter.get("/updates/:filename", (req: Request, res: Response) => {
+  expressRouter.get("/updates/:filename", async (req: Request, res: Response) => {
     const safeName = path.basename(String(req.params.filename || ""));
     if (!/^(latest\.yml|[A-Za-z0-9._-]+\.(exe|blockmap))$/.test(safeName)) {
       return res.status(404).end();
     }
     const exeDir = process.env.DESKTOP_EXE_UPDATES_DIR?.trim() || path.join(getBuiltinDesktopUpdatesDir(), "exe");
     const target = path.join(exeDir, safeName);
-    if (!fs.existsSync(target)) {
-      return res.status(404).end();
+    if (fs.existsSync(target)) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.sendFile(target);
     }
-    res.setHeader("Cache-Control", "no-store");
-    return res.sendFile(target);
+    const installerUrl = await resolveInstallerUrl();
+    const derived = deriveReleaseAssetUrl(installerUrl, safeName);
+    if (derived) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.redirect(302, derived);
+    }
+    return res.status(404).end();
   });
 
   expressRouter.post("/api/auth/validate-email.php", handleValidateEmail);

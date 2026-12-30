@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowUp, CheckCircle2, Copy, Edit2, Eye, EyeOff, Loader2, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Upload, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Copy, Download, Edit2, Eye, EyeOff, Laptop, Loader2, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Unlock, Upload, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,10 +140,14 @@ function formatFileSize(bytes: number): string {
 
 function DesktopUpdateManager() {
   const { data, isLoading, refetch } = trpc.admin.listDesktopVaultReleases.useQuery();
+  const { data: settings, refetch: refetchSettings } = trpc.admin.getProductSettings.useQuery();
+  const updateSettings = trpc.admin.updateProductSettings.useMutation();
   const publish = trpc.admin.publishDesktopVault.useMutation();
   const activate = trpc.admin.activateDesktopVault.useMutation();
   const remove = trpc.admin.deleteDesktopVault.useMutation();
 
+  const [installerVersion, setInstallerVersion] = useState("");
+  const [installerUrl, setInstallerUrl] = useState("");
   const [manifestText, setManifestText] = useState("");
   const [manifestFileName, setManifestFileName] = useState("");
   const [detectedVersion, setDetectedVersion] = useState<string | null>(null);
@@ -151,6 +155,27 @@ function DesktopUpdateManager() {
   const [vaultFile, setVaultFile] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
   const [fileInputKey, setFileInputKey] = useState(0);
+
+  useEffect(() => {
+    if (settings) {
+      setInstallerVersion(settings.desktopInstallerVersion || "1.3.0");
+      setInstallerUrl(settings.desktopInstallerUrl || "");
+    }
+  }, [settings]);
+
+  const handleSaveInstaller = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateSettings.mutateAsync({
+        desktopInstallerVersion: installerVersion.trim() || "1.3.0",
+        desktopInstallerUrl: installerUrl.trim(),
+      });
+      toast.success("Link do instalador Windows (.exe) atualizado! /baixar já aponta para a nova versão.");
+      refetchSettings();
+    } catch (err) {
+      toast.error((err as Error).message || "Não foi possível salvar o link do instalador.");
+    }
+  };
 
   const handleManifestChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -249,6 +274,71 @@ function DesktopUpdateManager() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-6">
+        <form onSubmit={handleSaveInstaller} className="rounded-xl border bg-secondary/20 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-semibold flex items-center gap-1.5">
+                <Download className="h-4 w-4 text-primary" />
+                Instalador Windows (.exe) — Link fixo para professores
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Qualquer professor baixa sempre a última versão pelo link fixo <code className="font-mono font-semibold text-foreground">https://educaia.site/baixar</code> (também exibido após o pagamento).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(`${window.location.origin}/baixar`);
+                  toast.success("Link /baixar copiado!");
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copiar /baixar
+              </Button>
+              <a href="/baixar" target="_blank" rel="noreferrer">
+                <Button type="button" variant="outline" size="sm">
+                  <Download className="h-3.5 w-3.5" />
+                  Testar download
+                </Button>
+              </a>
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-4">
+            <div className="space-y-1">
+              <Label htmlFor="inst-ver" className="text-xs">Versão do .exe</Label>
+              <Input
+                id="inst-ver"
+                value={installerVersion}
+                onChange={(e) => setInstallerVersion(e.target.value)}
+                placeholder="1.3.0"
+                required
+              />
+            </div>
+            <div className="space-y-1 md:col-span-3">
+              <Label htmlFor="inst-url" className="text-xs">URL direta da GitHub Release (.exe)</Label>
+              <Input
+                id="inst-url"
+                type="url"
+                value={installerUrl}
+                onChange={(e) => setInstallerUrl(e.target.value)}
+                placeholder="https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-Setup-1.3.0.exe"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" variant="secondary" disabled={updateSettings.isPending}>
+              {updateSettings.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Salvar link do instalador
+            </Button>
+          </div>
+        </form>
+
         <div className="rounded-xl border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
@@ -603,8 +693,10 @@ function LicenseManager() {
   const create = trpc.admin.createLicense.useMutation();
   const toggle = trpc.admin.toggleLicense.useMutation();
   const remove = trpc.admin.deleteLicense.useMutation();
+  const resetBinding = trpc.admin.resetLicenseBinding.useMutation();
+  const utils = trpc.useUtils();
   const invalidate = async () => {
-    await trpc.useUtils().admin.listLicenses.invalidate();
+    await utils.admin.listLicenses.invalidate();
     refetch();
   };
 
@@ -693,13 +785,16 @@ function LicenseManager() {
                 <TableRow>
                   <TableHead>E-mail</TableHead>
                   <TableHead>Código</TableHead>
+                  <TableHead>Vínculo (1 PC / SIAP)</TableHead>
                   <TableHead>Expira em</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {licenses.map((l) => (
+                {licenses.map((l) => {
+                  const hasBinding = Boolean(l.boundDeviceSeed || l.boundSiapName);
+                  return (
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">{l.email}</TableCell>
                     <TableCell>
@@ -709,6 +804,23 @@ function LicenseManager() {
                           <Copy className="h-3 w-3" />
                         </button>
                       </span>
+                    </TableCell>
+                    <TableCell>
+                      {hasBinding ? (
+                        <div className="space-y-0.5">
+                          <Badge variant="outline" className="gap-1 text-[11px] border-emerald-500/40 text-emerald-700">
+                            <Laptop className="h-3 w-3" />
+                            PC travado
+                          </Badge>
+                          {l.boundSiapName && (
+                            <p className="text-[11px] text-muted-foreground max-w-[180px] truncate" title={l.boundSiapName}>
+                              {l.boundSiapName}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Livre (1º uso)</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {l.expiresAt ? new Date(l.expiresAt).toLocaleDateString("pt-BR") : "—"}
@@ -720,6 +832,24 @@ function LicenseManager() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex gap-1">
+                        {hasBinding && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-xs"
+                            title="Liberar vínculo de PC e titular para o professor entrar em outro computador"
+                            onClick={async () => {
+                              if (confirm(`Liberar o computador vinculado à licença de ${l.email}? O professor poderá ativar em outro PC.`)) {
+                                await resetBinding.mutateAsync({ id: l.id });
+                                toast.success(`PC liberado para ${l.email}.`);
+                                await invalidate();
+                              }
+                            }}
+                            disabled={resetBinding.isPending}>
+                            <Unlock className="h-3.5 w-3.5" />
+                            Liberar PC
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
@@ -750,7 +880,8 @@ function LicenseManager() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
