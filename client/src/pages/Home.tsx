@@ -3,24 +3,30 @@ import { Link } from "wouter";
 import {
   ArrowRight,
   Check,
+  Laptop,
   Loader2,
-  Monitor,
+  Lock,
   Play,
+  RefreshCw,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import {
+  DesktopAppFrame,
+  ModulePanelCard,
+  type PreviewModuleId,
+} from "@/components/EducaDesktopShowcase";
 
 type ModuleItem = {
-  id: string;
+  id: PreviewModuleId;
   number: string;
   shortName: string;
   category: string;
   title: string;
   summary: string;
   highlights: string[];
-  image: string;
-  alt: string;
 };
 
 const MODULES: ModuleItem[] = [
@@ -29,16 +35,14 @@ const MODULES: ModuleItem[] = [
     number: "01",
     shortName: "Planejamento & Revisa",
     category: "PLANEJAMENTO DE AULAS",
-    title: "Gere aulas alinhadas às habilidades reais da sua turma no SIAP",
+    title: "Planeje semanas de aula alinhadas às habilidades reais da turma",
     summary:
-      "O painel lê disciplina, série, bimestre e eixo direto da tela aberta do SIAP. Você informa a quantidade de aulas, cola um tema ou ativa o catálogo do Revisa Goiás e acompanha cada preenchimento.",
+      "O painel lê disciplina, série, bimestre e eixo direto da tela do SIAP. Informe a quantidade de aulas, envie um tema ou ative o catálogo oficial do Revisa Goiás e aplique cada aula sem retrabalho.",
     highlights: [
-      "Seleciona habilidades, Matriz SAEB, objetos de conhecimento, metodologia e avaliação",
+      "Seleciona habilidades DC-GOEM, Matriz SAEB, conteúdos, metodologia e avaliação",
       "Integração com o catálogo oficial do Revisa Goiás por sequência, atividade ou página",
-      "Reaproveitamento de lotes salvos e replicação para turmas da mesma série",
+      "Reaproveitamento de lotes salvos e replicação rápida entre turmas da mesma série",
     ],
-    image: "/images/siapai-modulos/planejamento-revisa.png",
-    alt: "Tela do módulo de Planejamento e Revisa Goiás no Educa-IA",
   },
   {
     id: "avaliacoes",
@@ -47,62 +51,54 @@ const MODULES: ModuleItem[] = [
     category: "LANÇAMENTO DE NOTAS",
     title: "Do gabarito e folhas numeradas para uma prévia auditável",
     summary:
-      "Envie a foto do gabarito e até 60 folhas numeradas dos estudantes. O Educa-IA sinaliza qualquer rasura, número ilegível ou resposta em branco para conferência antes de preencher a grade.",
+      "Envie o gabarito e até 60 folhas numeradas dos estudantes. O Educa-IA sinaliza rasuras, números ilegíveis ou respostas em branco para revisão antes de preencher a grade.",
     highlights: [
       "Leitura em lote de até 60 folhas de resposta por envio",
-      "Prévia individual por estudante com alertas claros para revisão docente",
-      "Preenche a grade somente após sua aprovação — sem salvar sem conferência",
+      "Prévia individual por estudante com alertas claros para conferência docente",
+      "Preenche a grade somente após sua revisão — nunca salva sem sua confirmação",
     ],
-    image: "/images/siapai-modulos/correcao-avaliacoes.png",
-    alt: "Tela do módulo de Correção de Avaliações no Educa-IA",
   },
   {
     id: "frequencia",
     number: "03",
     shortName: "Frequência Automática",
     category: "DIÁRIO DE FREQUÊNCIA",
-    title: "Percorra os meses letivos sem clicar dia por dia",
+    title: "Execute os meses letivos no diário sem clicar dia por dia",
     summary:
-      "Escolha exatamente os meses que deseja processar no diário de frequência. O Educa-IA avança dia a dia, valida o carregamento do SIAP e mantém o controle do progresso em tempo real.",
+      "Escolha exatamente os meses que deseja processar. O Educa-IA percorre o calendário, valida o carregamento do portal e mostra o progresso em tempo real.",
     highlights: [
-      "Seleção livre dos meses que devem ser executados",
-      "Retomada automática caso a página do SIAP recarregue no meio do processo",
-      "Botão de parada imediata a qualquer momento",
+      "Seleção livre dos meses que devem ser executados em lote",
+      "Retomada automática se a página do SIAP recarregar no meio da rotina",
+      "Controle total com botão de parada imediata a qualquer momento",
     ],
-    image: "/images/siapai-modulos/frequencia-automatica.png",
-    alt: "Tela do módulo de Frequência Automática no Educa-IA",
   },
   {
     id: "conteudo",
     number: "04",
     shortName: "Conteúdo Programático",
     category: "REGISTRO DE CONTEÚDO",
-    title: "Lançamento organizado por mês e material didático",
+    title: "Lançamento organizado por mês e material didático utilizado",
     summary:
-      "Defina os meses e os materiais de apoio utilizados nas aulas. O módulo detecta múltiplas aulas no mesmo dia e lida com oscilações do portal automaticamente.",
+      "Selecione os meses e marque os materiais de apoio usados nas aulas. O módulo detecta múltiplas aulas no mesmo dia e lida com oscilações do portal.",
     highlights: [
-      "Marcação dos materiais de apoio diretamente no painel lateral",
-      "Tratamento automático de múltiplas aulas na mesma data",
-      "Histórico de execução claro para conferir o que já foi lançado",
+      "Marcação direta dos materiais de apoio pelo painel do Educa-IA",
+      "Detecção automática de múltiplas aulas na mesma data",
+      "Histórico de execução claro para acompanhar o que já foi registrado",
     ],
-    image: "/images/siapai-modulos/conteudo-programatico.png",
-    alt: "Tela do módulo de Conteúdo Programático no Educa-IA",
   },
   {
     id: "pei",
     number: "05",
     shortName: "Assistente PEI",
     category: "EDUCAÇÃO INCLUSIVA",
-    title: "Construa o PEI respeitando o contexto real do estudante",
+    title: "Estruture o PEI a partir do contexto real de cada estudante",
     summary:
-      "A partir das potencialidades, necessidades e disciplina preenchidas no SIAP, o Assistente PEI estrutura expectativas, conteúdos, estratégias e procedimentos adaptados.",
+      "A partir das potencialidades, necessidades e disciplina preenchidas no SIAP, o Assistente PEI gera expectativas, conteúdos, estratégias e procedimentos adaptados.",
     highlights: [
       "Lê automaticamente turma, bimestre, disciplina e necessidade registrada",
-      "Campo opcional para orientações específicas do professor",
-      "Preenche os quatro campos pedagógicos do PEI em um clique para revisão",
+      "Campo opcional para orientações pedagógicas específicas do professor",
+      "Preenche os quatro campos do PEI em um clique para sua revisão final",
     ],
-    image: "/images/siapai-modulos/pei-com-ia.png",
-    alt: "Tela do módulo Assistente PEI no Educa-IA",
   },
   {
     id: "ranking",
@@ -111,84 +107,78 @@ const MODULES: ModuleItem[] = [
     category: "CONSOLIDAÇÃO BIMESTRAL",
     title: "Relatório consolidado e PDF pronto para coordenação",
     summary:
-      "Capture os relatórios das disciplinas avaliadas no bloco, consolide a soma de acertos e gere um documento PDF organizado com classificação geral e pódio dos destaques.",
+      "Capture os relatórios das disciplinas avaliadas no bloco, consolide a soma de acertos por estudante e gere um PDF formatado com classificação e pódio.",
     highlights: [
       "Consolidação fiel baseada exclusivamente nos relatórios oficiais do SIAP",
       "Separação por modalidade de avaliação sem misturar critérios",
-      "Exportação em PDF formatado para impressão ou conselho de classe",
+      "PDF pronto para impressão, entrega à coordenação ou conselho de classe",
     ],
-    image: "/images/siapai-modulos/ranking-blocos.png",
-    alt: "Tela do módulo Ranking por Blocos no Educa-IA",
   },
 ];
 
 const FAQS = [
   {
     q: "O Educa-IA precisa de extensão no Google Chrome?",
-    a: "Não. O Educa-IA é um aplicativo desktop próprio para Windows. Você instala uma única vez, abre o programa pelo atalho na Área de Trabalho e acessa o SIAP diretamente por dentro dele, sem depender de extensões ou configurações de navegador.",
+    a: "Não. O Educa-IA é um aplicativo desktop próprio para Windows. Você instala uma única vez, abre pelo atalho na Área de Trabalho e acessa o SIAP diretamente por dentro do programa, sem depender de extensões no navegador.",
   },
   {
     q: "Como funciona a validade do plano semestral?",
     a: "É pagamento único por semestre-calendário, sem assinatura recorrente nem cobrança surpresa: compras confirmadas de janeiro a junho valem até 30/06; compras confirmadas de julho a dezembro valem até 31/12.",
   },
   {
-    q: "Quando preciso atualizar o aplicativo?",
-    a: "O programa foi projetado para receber melhorias nos módulos sem exigir que você fique reinstalando tudo manualmente a cada ajuste no SIAP.",
+    q: "Meu login do SIAP fica salvo quando fecho o programa?",
+    a: "Sim. A sessão do SIAP é mantida no próprio aplicativo com criptografia nativa do Windows (DPAPI), e suas credenciais opcionais podem ser preenchidas automaticamente caso a sessão do portal expire.",
   },
   {
     q: "A licença pode ser compartilhada entre vários professores?",
-    a: "Não. Cada licença é individual e vinculada ao titular cadastrado no SIAP e ao equipamento autorizado, garantindo estabilidade do serviço e proteção da conta.",
+    a: "Não. Cada licença é individual e vinculada ao professor titular no SIAP e ao computador autorizado, garantindo segurança da conta e estabilidade da plataforma.",
   },
   {
     q: "O Educa-IA salva notas ou planejamentos sem minha conferência?",
-    a: "Você mantém o controle em todas as etapas. Na correção de avaliações, a prévia mostra cada aluno e marca qualquer rasura ou ilegibilidade antes de preencher a grade — e nunca salva o formulário final do SIAP sem sua confirmação.",
-  },
-  {
-    q: "Meus dados e senhas do SIAP ficam seguros?",
-    a: "Sim. O acesso ao SIAP ocorre diretamente no aplicativo instalado no seu próprio computador, com sessão armazenada com criptografia nativa do Windows (DPAPI). Nenhum terceiro recebe sua senha institucional.",
+    a: "Não. Você continua no controle em todas as etapas. Na correção de avaliações, a prévia mostra cada estudante e destaca qualquer rasura ou número ilegível antes de preencher a grade — e não salva o formulário do SIAP automaticamente.",
   },
 ];
 
 function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/92 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#070d19]/92 backdrop-blur-md">
       <div className="container flex min-h-16 items-center justify-between gap-4 py-2">
         <a
           href="#"
-          className="flex items-center gap-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="flex items-center gap-2.5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
         >
           <img
             src="/images/educaia-logo.png"
             alt="Educa-IA"
             width={34}
             height={34}
-            className="h-8.5 w-8.5 rounded-lg shadow-xs"
+            className="h-8.5 w-8.5 rounded-lg ring-1 ring-cyan-400/30"
           />
-          <span className="text-lg font-extrabold tracking-tight">
-            Educa<span className="text-primary">-IA</span>
+          <span className="font-display text-lg font-bold tracking-tight">
+            Educa<span className="text-emerald-400">-IA</span>
           </span>
         </a>
 
         <nav
           aria-label="Navegação principal"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground"
+          className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
         >
-          <a href="#modulos" className="transition-colors hover:text-foreground">
+          <a href="#modulos" className="transition-colors hover:text-white">
             Módulos
           </a>
-          <a href="#como-funciona" className="transition-colors hover:text-foreground">
-            Como funciona
+          <a href="#por-que-desktop" className="transition-colors hover:text-white">
+            Por que Desktop
           </a>
-          <a href="#correcao-avaliacoes" className="transition-colors hover:text-foreground">
+          <a href="#correcao-avaliacoes" className="transition-colors hover:text-white">
             Avaliações
           </a>
-          <a href="#tutoriais" className="transition-colors hover:text-foreground">
+          <a href="#tutoriais" className="transition-colors hover:text-white">
             Tutoriais
           </a>
-          <a href="#preco" className="transition-colors hover:text-foreground">
+          <a href="#preco" className="transition-colors hover:text-white">
             Plano
           </a>
-          <a href="#faq" className="transition-colors hover:text-foreground">
+          <a href="#faq" className="transition-colors hover:text-white">
             Dúvidas
           </a>
         </nav>
@@ -197,7 +187,7 @@ function Header() {
           <Link href="/checkout">
             <Button
               size="sm"
-              className="rounded-lg bg-[#0b1221] px-4 text-white hover:bg-[#162238]"
+              className="rounded-lg bg-emerald-400 px-4 font-bold text-[#05131b] hover:bg-emerald-300"
             >
               Assinar acesso
             </Button>
@@ -209,36 +199,39 @@ function Header() {
 }
 
 function Hero() {
+  const [heroModule, setHeroModule] = useState<PreviewModuleId>("planejamento");
+
   return (
-    <section className="border-b border-border/80">
-      <div className="container py-14 md:py-20 lg:py-24">
+    <section className="hero-grid-surface relative overflow-hidden border-b border-white/10 text-white">
+      <div className="container relative py-14 md:py-20 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-6">
-            <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
-              Software desktop para Windows · SIAP Goiás
-            </p>
+          <div className="lg:col-span-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+              <Laptop className="h-3.5 w-3.5" />
+              Software Desktop Windows · SIAP Goiás
+            </div>
 
             <h1
-              className="font-display mt-4 font-semibold tracking-[-0.025em] text-foreground"
+              className="font-display mt-5 font-bold tracking-[-0.03em] text-white"
               style={{
-                fontSize: "clamp(2.15rem, 1.4rem + 2.4vw, 3.45rem)",
-                lineHeight: 1.08,
+                fontSize: "clamp(2.15rem, 1.4rem + 2.3vw, 3.35rem)",
+                lineHeight: 1.07,
               }}
             >
-              Menos horas preenchendo formulários no SIAP. Mais tempo para ensinar.
+              Todas as rotinas do SIAP em um só programa no seu PC.
             </h1>
 
-            <p className="mt-6 max-w-[54ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
-              O <strong className="font-semibold text-foreground">Educa-IA</strong> é um programa
-              para Windows onde você acessa o SIAP e resolve planejamento com IA, Revisa Goiás,
-              frequência, conteúdo programático, PEI, correção de avaliações e ranking no mesmo lugar.
+            <p className="mt-5 max-w-[50ch] text-base leading-relaxed text-slate-300">
+              Instale o <strong className="font-semibold text-white">Educa-IA</strong> no Windows,
+              entre no SIAP por dentro do aplicativo e resolva planejamento com IA, Revisa Goiás,
+              frequência, conteúdo, PEI, correção de avaliações e ranking — sem extensões no Chrome.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/checkout">
                 <Button
                   size="lg"
-                  className="h-auto rounded-lg bg-[#0b1221] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#162238]"
+                  className="h-auto rounded-xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-[#05131b] hover:bg-emerald-300"
                 >
                   Assinar plano semestral
                   <ArrowRight className="ml-1.5 h-4 w-4" />
@@ -248,56 +241,36 @@ function Hero() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-auto rounded-lg border-border bg-white px-5 py-3.5 text-sm font-semibold text-foreground hover:bg-secondary"
+                  className="h-auto rounded-xl border-white/20 bg-white/5 px-5 py-3.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
                 >
-                  Explorar os módulos
+                  Ver os 6 módulos
                 </Button>
               </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-6 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Monitor className="h-4 w-4 text-primary" />
-                Sem extensão no Chrome
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                Pagamento único semestral
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Check className="h-4 w-4 text-primary" />
-                Liberação imediata no e-mail
-              </span>
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 text-xs text-slate-300">
+              <div>
+                <span className="font-display block text-xl font-bold text-white">06</span>
+                Módulos integrados
+              </div>
+              <div>
+                <span className="font-display block text-xl font-bold text-white">0</span>
+                Extensões no Chrome
+              </div>
+              <div>
+                <span className="font-display block text-xl font-bold text-white">1x</span>
+                Pagamento semestral
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <figure className="overflow-hidden rounded-xl border border-[#d6d2c8] bg-[#0b1221] shadow-[0_24px_60px_-18px_rgba(11,18,33,0.28)]">
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs text-slate-300">
-                <div className="flex items-center gap-2">
-                  <img
-                    src="/images/educaia-logo.png"
-                    alt=""
-                    width={18}
-                    height={18}
-                    className="h-4.5 w-4.5 rounded"
-                  />
-                  <span className="font-semibold text-white">Educa-IA Desktop</span>
-                  <span className="hidden sm:inline text-slate-400">· siap.educacao.go.gov.br</span>
-                </div>
-                <span className="font-code text-[11px] text-emerald-400">Windows x64</span>
-              </div>
-              <img
-                src="/images/siapai-painel-planejamento.png"
-                alt="Interface do Educa-IA operando o painel de planejamento integrado ao SIAP"
-                fetchPriority="high"
-                width={1200}
-                height={760}
-                className="block w-full bg-white object-cover"
-              />
-            </figure>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Captura real do painel de planejamento integrado à tela oficial de edição de aulas do SIAP.
+          <div className="lg:col-span-7">
+            <DesktopAppFrame
+              activeModule={heroModule}
+              onSelectModule={setHeroModule}
+            />
+            <p className="mt-3 text-center text-xs text-slate-400">
+              Clique nas abas abaixo da janela acima para pré-visualizar os 6 módulos dentro do Educa-IA Desktop.
             </p>
           </div>
         </div>
@@ -306,70 +279,109 @@ function Hero() {
   );
 }
 
-function FactsStrip() {
-  const facts = [
-    {
-      figure: "06 módulos",
-      detail: "Planejamento & Revisa, Frequência, Conteúdo, PEI, Avaliações e Ranking por Blocos.",
-    },
-    {
-      figure: "1 programa",
-      detail: "Instale no Windows uma única vez e entre direto no SIAP com seu login salvo localmente.",
-    },
-    {
-      figure: "Sem mensalidade",
-      detail: "Pagamento único por semestre-calendário via Pix ou cartão de crédito, sem renovação oculta.",
-    },
-    {
-      figure: "Revisão humana",
-      detail: "Prévia conferível para provas e aulas. Nada é gravado no SIAP sem o seu comando.",
-    },
+function WhyDesktopSection() {
+  const before = [
+    "Dependia de extensão no Chrome que quebrava a cada atualização do navegador",
+    "Deslogava do SIAP ou perdia configurações ao trocar de perfil ou limpar cache",
+    "Horas copiando habilidades, Matriz SAEB, Revisa e metodologias aula por aula",
+    "Transcrever 30 a 60 gabaritos manualmente correndo risco de erro de digitação",
+  ];
+
+  const after = [
+    "Programa próprio instalado no Windows com atalho na Área de Trabalho e Bandeja",
+    "Sessão do SIAP preservada localmente com criptografia nativa do Windows (DPAPI)",
+    "Planejamento, Revisa, Frequência, Conteúdo, PEI e Ranking prontos em cada tela",
+    "Correção em lote com prévia auditável destacando rasuras antes de lançar notas",
   ];
 
   return (
-    <section aria-label="Resumo da plataforma" className="border-b border-border/80 bg-white">
+    <section id="por-que-desktop" className="scroll-mt-16 border-b border-border bg-[#f4f7fb] py-16 md:py-20">
       <div className="container">
-        <dl className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4">
-          {facts.map((item) => (
-            <div key={item.figure} className="py-7 sm:px-6 first:sm:pl-0 last:sm:pr-0">
-              <dt className="font-display text-xl font-semibold text-foreground">{item.figure}</dt>
-              <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.detail}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="max-w-2xl">
+          <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+            Software próprio para o professor
+          </p>
+          <h2
+            className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
+            style={{ fontSize: "clamp(1.7rem, 1.3rem + 1.3vw, 2.35rem)", lineHeight: 1.15 }}
+          >
+            Feito para funcionar todos os dias, sem dor de cabeça com navegador.
+          </h2>
+        </div>
+
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-border bg-white p-7">
+            <p className="font-code text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Rotina antiga
+            </p>
+            <h3 className="font-display mt-1 text-xl font-bold text-slate-700">
+              Trabalho manual e extensões frágeis
+            </h3>
+            <ul className="mt-5 space-y-3.5">
+              {before.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-sm text-slate-600">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                    <X className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-[#0b1221] bg-[#0b1221] p-7 text-white shadow-lg">
+            <p className="font-code text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              Com o Educa-IA Desktop
+            </p>
+            <h3 className="font-display mt-1 text-xl font-bold text-white">
+              Ambiente dedicado e estável no Windows
+            </h3>
+            <ul className="mt-5 space-y-3.5">
+              {after.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-sm text-slate-200">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-400">
+                    <Check className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
 function ModuleExplorer() {
-  const [selectedId, setSelectedId] = useState<string>(MODULES[0].id);
+  const [selectedId, setSelectedId] = useState<PreviewModuleId>("planejamento");
   const active = MODULES.find((m) => m.id === selectedId) ?? MODULES[0];
 
   return (
-    <section id="modulos" className="scroll-mt-16 py-16 md:py-24">
+    <section id="modulos" className="scroll-mt-16 border-b border-border bg-white py-16 md:py-24">
       <div className="container">
-        <div className="max-w-2xl">
-          <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
-            Módulos na prática
-          </p>
-          <h2
-            className="font-display mt-3 font-semibold tracking-[-0.02em] text-foreground"
-            style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
-          >
-            Cada tarefa repetitiva do SIAP, com um painel pensado para ela.
-          </h2>
-          <p className="mt-3 text-base text-muted-foreground">
-            Selecione um módulo abaixo para ver a tela real e entender o que o Educa-IA executa em cada etapa.
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              Módulos integrados
+            </p>
+            <h2
+              className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
+              style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
+            >
+              Conheça cada ferramenta do Educa-IA por dentro.
+            </h2>
+          </div>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Cada módulo aparece automaticamente na tela correspondente do SIAP — com interface limpa e responsiva.
           </p>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Menu lateral numerado */}
           <div
             role="tablist"
             aria-label="Módulos do Educa-IA"
-            className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-4 lg:grid-cols-1 lg:gap-1.5"
+            className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-4 lg:grid-cols-1"
           >
             {MODULES.map((mod) => {
               const isSelected = mod.id === active.id;
@@ -380,15 +392,15 @@ function ModuleExplorer() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedId(mod.id)}
-                  className={`group flex items-start gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
+                  className={`flex items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition-all ${
                     isSelected
-                      ? "border-[#0b1221] bg-[#0b1221] text-white"
-                      : "border-border bg-white text-foreground hover:border-foreground/30 hover:bg-secondary/60"
+                      ? "border-[#0b1221] bg-[#0b1221] text-white shadow-md"
+                      : "border-border bg-[#f8fafc] text-foreground hover:border-slate-300 hover:bg-white"
                   }`}
                 >
                   <span
-                    className={`font-code mt-0.5 text-xs font-semibold ${
-                      isSelected ? "text-emerald-400" : "text-muted-foreground"
+                    className={`font-code mt-0.5 text-xs font-bold ${
+                      isSelected ? "text-emerald-400" : "text-slate-400"
                     }`}
                   >
                     {mod.number}
@@ -396,7 +408,7 @@ function ModuleExplorer() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold leading-snug">{mod.shortName}</span>
                     <span
-                      className={`mt-0.5 hidden text-xs lg:block ${
+                      className={`mt-0.5 hidden text-[11px] lg:block ${
                         isSelected ? "text-slate-300" : "text-muted-foreground"
                       }`}
                     >
@@ -408,53 +420,41 @@ function ModuleExplorer() {
             })}
           </div>
 
-          {/* Vitrine do módulo selecionado */}
           <div
             role="tabpanel"
-            className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs lg:col-span-8"
+            className="overflow-hidden rounded-2xl border border-border bg-[#f8fafc] lg:col-span-8"
           >
-            <div className="grid md:grid-cols-12">
-              <div className="flex items-center justify-center border-b border-border bg-[#f4f2ec] p-6 md:col-span-6 md:border-b-0 md:border-r">
-                <img
-                  key={active.image}
-                  src={active.image}
-                  alt={active.alt}
-                  loading="lazy"
-                  className="max-h-[420px] w-auto max-w-full rounded-xl border border-black/10 shadow-lg"
-                />
-              </div>
-              <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6">
-                <div>
-                  <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-                    {active.number} · {active.category}
-                  </p>
-                  <h3 className="font-display mt-3 text-2xl font-semibold leading-snug text-foreground">
-                    {active.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {active.summary}
-                  </p>
-                  <ul className="mt-5 space-y-2.5 border-t border-border pt-5">
-                    {active.highlights.map((point) => (
-                      <li key={point} className="flex items-start gap-2.5 text-sm text-foreground">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-7 pt-4">
+            <div className="grid items-center gap-6 p-6 sm:p-8 md:grid-cols-12">
+              <div className="md:col-span-6">
+                <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                  {active.number} · {active.category}
+                </p>
+                <h3 className="font-display mt-2.5 text-2xl font-bold leading-snug text-foreground">
+                  {active.title}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {active.summary}
+                </p>
+                <ul className="mt-5 space-y-2.5 border-t border-border pt-5">
+                  {active.highlights.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-6">
                   <Link href="/checkout">
-                    <Button
-                      variant="outline"
-                      className="w-full justify-between rounded-lg border-foreground/20 font-semibold hover:bg-secondary"
-                    >
+                    <Button className="rounded-lg bg-[#0b1221] px-5 font-semibold text-white hover:bg-[#162238]">
                       Liberar todos os módulos
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="ml-1.5 h-4 w-4" />
                     </Button>
                   </Link>
                 </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <ModulePanelCard moduleId={active.id} />
               </div>
             </div>
           </div>
@@ -464,99 +464,49 @@ function ModuleExplorer() {
   );
 }
 
-function HowItWorksBand() {
-  const steps = [
-    {
-      num: "01",
-      title: "Ative sua licença semestral",
-      desc: "Conclua o pagamento único via Pix ou cartão de crédito. Assim que o Asaas confirma, o e-mail informado na compra já fica liberado automaticamente.",
-    },
-    {
-      num: "02",
-      title: "Instale o Educa-IA no Windows",
-      desc: "Baixe o instalador oficial e conclua em poucos cliques. O ícone aparece na Área de Trabalho e no Menu Iniciar — sem extensões nem modo desenvolvedor.",
-    },
-    {
-      num: "03",
-      title: "Entre no SIAP e trabalhe no seu ritmo",
-      desc: "Faça o login institucional dentro do próprio Educa-IA, valide seu e-mail uma vez e acesse os painéis prontos em cada tela do SIAP.",
-    },
-  ];
-
-  return (
-    <section id="como-funciona" className="scroll-mt-16 bg-[#0b1221] py-16 text-slate-100 md:py-24">
-      <div className="container">
-        <div className="max-w-2xl">
-          <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-emerald-400">
-            Fluxo de uso
-          </p>
-          <h2
-            className="font-display mt-3 font-semibold tracking-[-0.02em] text-white"
-            style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
-          >
-            Do pagamento ao primeiro planejamento em poucos minutos.
-          </h2>
-        </div>
-
-        <ol className="mt-12 grid gap-8 border-t border-white/15 pt-10 md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.num} className="space-y-3">
-              <span className="font-code text-sm font-semibold text-emerald-400">
-                PASSO {step.num}
-              </span>
-              <h3 className="text-lg font-bold text-white">{step.title}</h3>
-              <p className="text-sm leading-relaxed text-slate-300">{step.desc}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
 function GradeCorrectionSpotlight() {
   const stages = [
     {
       title: "Envie o gabarito oficial",
-      desc: "Envie a imagem do gabarito da avaliação para que o sistema mapeie as alternativas corretas.",
+      desc: "Envie a foto do gabarito da avaliação para que o sistema mapeie as alternativas corretas.",
     },
     {
       title: "Envie as folhas numeradas (até 60)",
       desc: "Envie as folhas dos alunos com o número preenchido no campo Nº — o módulo organiza cada estudante automaticamente.",
     },
     {
-      title: "Revise a prévia antes do lançamento",
-      desc: "Qualquer rasura, marcação dupla ou número ilegível aparece destacado na prévia para você ajustar.",
+      title: "Revise a prévia antes de lançar",
+      desc: "Qualquer rasura, marcação dupla ou número ilegível aparece sinalizado para você conferir.",
     },
     {
       title: "Preenchimento sob seu comando",
-      desc: "Após conferir, clique em preencher grade. O Educa-IA marca acertos e presenças, mas não salva o formulário do SIAP automaticamente.",
+      desc: "Após revisar, clique em preencher grade. O Educa-IA marca acertos e presenças, mas não salva o formulário do SIAP automaticamente.",
     },
   ];
 
   return (
-    <section id="correcao-avaliacoes" className="scroll-mt-16 border-b border-border/80 bg-white py-16 md:py-24">
+    <section id="correcao-avaliacoes" className="scroll-mt-16 border-b border-border bg-[#f4f7fb] py-16 md:py-24">
       <div className="container">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
+            <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               Correção de avaliações com prévia segura
             </p>
             <h2
-              className="font-display mt-3 font-semibold tracking-[-0.02em] text-foreground"
+              className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
               style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
             >
               Corrija a turma inteira sem abrir mão da conferência.
             </h2>
-            <p className="mt-4 text-base text-muted-foreground">
-              Chega de passar o fim de semana transcrevendo gabarito linha por linha no SIAP.
+            <p className="mt-3 text-base text-muted-foreground">
+              Menos tempo digitando cartão-resposta, com total controle pedagógico antes de salvar no SIAP.
             </p>
 
             <ol className="mt-8 space-y-5">
               {stages.map((stage, idx) => (
                 <li key={stage.title} className="flex items-start gap-4">
-                  <span className="font-code mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-xs font-semibold text-foreground">
-                    {idx + 1}
+                  <span className="font-code mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0b1221] text-xs font-bold text-emerald-400">
+                    0{idx + 1}
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-foreground">{stage.title}</h3>
@@ -568,15 +518,51 @@ function GradeCorrectionSpotlight() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-border bg-[#f4f2ec] p-6 sm:p-8">
-              <img
-                src="/images/siapai-modulos/correcao-avaliacoes.png"
-                alt="Prévia auditável de correção de avaliações no Educa-IA"
-                loading="lazy"
-                className="mx-auto max-h-[460px] w-auto max-w-full rounded-xl border border-black/10 shadow-lg"
-              />
+            <div className="mx-auto max-w-md">
+              <ModulePanelCard moduleId="avaliacoes" />
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SecurityAndWorkflowBand() {
+  const pillars = [
+    {
+      icon: Laptop,
+      title: "Instalação simples no Windows",
+      desc: "Baixe o instalador, clique em avançar e pronto: atalho automático na Área de Trabalho e ícone na Bandeja do Windows.",
+    },
+    {
+      icon: Lock,
+      title: "Licença individual protegida",
+      desc: "Vinculada ao titular no SIAP e ao computador autorizado, mantendo o desempenho da plataforma estável para todos os assinantes.",
+    },
+    {
+      icon: RefreshCw,
+      title: "Sessão salva e rotina contínua",
+      desc: "Cookies do SIAP mantidos com criptografia do Windows (DPAPI) para você não perder tempo refazendo login a cada abertura.",
+    },
+  ];
+
+  return (
+    <section className="bg-[#070d19] py-16 text-white md:py-20">
+      <div className="container">
+        <div className="grid gap-8 md:grid-cols-3">
+          {pillars.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-400">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="font-display mt-4 text-lg font-bold text-white">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">{item.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -589,17 +575,17 @@ function Tutorials() {
   if (!isLoading && (!tutorials || tutorials.length === 0)) return null;
 
   return (
-    <section id="tutoriais" className="scroll-mt-16 border-b border-border/80 py-16 md:py-24">
+    <section id="tutoriais" className="scroll-mt-16 border-b border-border bg-white py-16 md:py-24">
       <div className="container">
         <div className="max-w-2xl">
-          <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
+          <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             Demonstrações em vídeo
           </p>
           <h2
-            className="font-display mt-3 font-semibold tracking-[-0.02em] text-foreground"
+            className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
             style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
           >
-            Veja cada módulo funcionando antes de começar.
+            Assista na prática antes de assinar.
           </h2>
         </div>
 
@@ -618,9 +604,9 @@ function Tutorials() {
             {tutorials?.map((tutorial) => (
               <article
                 key={tutorial.id}
-                className="overflow-hidden rounded-xl border border-border bg-white"
+                className="overflow-hidden rounded-xl border border-border bg-white shadow-xs transition-shadow hover:shadow-md"
               >
-                <div className="relative aspect-video bg-[#0b1221]">
+                <div className="relative aspect-video bg-[#070d19]">
                   <iframe
                     className="absolute inset-0 h-full w-full"
                     src={`https://www.youtube-nocookie.com/embed/${tutorial.youtubeVideoId}`}
@@ -643,7 +629,7 @@ function Tutorials() {
                     href={tutorial.youtubeUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
                   >
                     <Play className="h-3.5 w-3.5" />
                     Abrir no YouTube
@@ -676,50 +662,51 @@ function Pricing() {
   ];
 
   return (
-    <section id="preco" className="scroll-mt-16 border-b border-border/80 bg-white py-16 md:py-24">
+    <section id="preco" className="scroll-mt-16 border-b border-border bg-[#f4f7fb] py-16 md:py-24">
       <div className="container">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
-            <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
+            <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               Investimento transparente
             </p>
             <h2
-              className="font-display mt-3 font-semibold tracking-[-0.02em] text-foreground"
+              className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
               style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem)", lineHeight: 1.14 }}
             >
-              Pagamento único por semestre. Sem mensalidade escondida.
+              Pagamento único por semestre. Sem mensalidade.
             </h2>
             <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-muted-foreground">
-              Você paga uma vez e usa todos os recursos até o encerramento do semestre-calendário
-              (30/06 para compras no 1º semestre ou 31/12 para compras no 2º semestre).
+              Pague uma única vez via Pix ou cartão e utilize todos os módulos do Educa-IA até o
+              final do semestre-calendário (30/06 para compras no 1º semestre ou 31/12 no 2º semestre).
             </p>
 
-            <div className="mt-8 space-y-3 border-t border-border pt-6 text-sm text-muted-foreground">
-              <p>
-                <strong className="font-semibold text-foreground">Ativação automática:</strong>{" "}
-                assim que o pagamento é confirmado pelo Asaas, o e-mail informado na compra já fica
-                liberado.
+            <div className="mt-7 space-y-3 border-t border-border pt-6 text-sm text-muted-foreground">
+              <p className="flex items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  <strong className="font-semibold text-foreground">Liberação imediata:</strong>{" "}
+                  assim que o Asaas confirma o pagamento, sua licença fica ativa no e-mail cadastrado.
+                </span>
               </p>
-              <p>
-                <strong className="font-semibold text-foreground">Licença individual:</strong>{" "}
-                vinculada ao titular no SIAP para proteger seu acesso e manter o desempenho da IA.
+              <p className="flex items-start gap-2.5">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  <strong className="font-semibold text-foreground">Ambiente seguro:</strong>{" "}
+                  cobrança processada diretamente pelo Asaas — não armazenamos dados de cartão.
+                </span>
               </p>
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-[#0b1221] bg-background shadow-[0_20px_50px_-20px_rgba(11,18,33,0.22)]">
+            <div className="overflow-hidden rounded-2xl border border-[#0b1221] bg-white shadow-[0_24px_60px_-20px_rgba(11,18,33,0.22)]">
               <div className="bg-[#0b1221] px-7 py-6 text-white">
-                <p className="font-code text-xs uppercase tracking-[0.12em] text-emerald-400">
-                  {data?.name ? data.name.replace(/SiapAI|PlanejaPro\s*SIAP/gi, "Educa-IA") : "Educa-IA"} · Plano semestral
+                <p className="font-code text-xs font-semibold uppercase tracking-[0.12em] text-emerald-400">
+                  Educa-IA · Plano semestral
                 </p>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-                    {isLoading ? (
-                      <Loader2 className="h-9 w-9 animate-spin" />
-                    ) : (
-                      `R$ ${price}`
-                    )}
+                  <span className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+                    {isLoading ? <Loader2 className="h-9 w-9 animate-spin" /> : `R$ ${price}`}
                   </span>
                   <span className="text-sm text-slate-300">pagamento único</span>
                 </div>
@@ -739,15 +726,12 @@ function Pricing() {
                   <Link href="/checkout">
                     <Button
                       size="lg"
-                      className="h-auto w-full rounded-lg bg-[#0b7a63] py-3.5 text-sm font-semibold text-white hover:bg-[#096451]"
+                      className="h-auto w-full rounded-xl bg-emerald-500 py-3.5 text-sm font-extrabold text-[#05131b] hover:bg-emerald-400"
                     >
                       Comprar agora — Pix ou cartão
                       <ArrowRight className="ml-1.5 h-4 w-4" />
                     </Button>
                   </Link>
-                  <p className="mt-3 text-center text-xs text-muted-foreground">
-                    Ambiente de pagamento processado pelo Asaas. Não armazenamos dados de cartão.
-                  </p>
                 </div>
               </div>
             </div>
@@ -760,34 +744,33 @@ function Pricing() {
 
 function Faq() {
   return (
-    <section id="faq" className="scroll-mt-16 py-16 md:py-24">
+    <section id="faq" className="scroll-mt-16 bg-white py-16 md:py-24">
       <div className="container">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="font-code text-xs font-medium uppercase tracking-[0.14em] text-primary">
+            <p className="font-code text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               Dúvidas comuns
             </p>
             <h2
-              className="font-display mt-3 font-semibold tracking-[-0.02em] text-foreground"
+              className="font-display mt-2 font-bold tracking-[-0.025em] text-foreground"
               style={{ fontSize: "clamp(1.65rem, 1.25rem + 1.2vw, 2.25rem)", lineHeight: 1.15 }}
             >
               Perguntas frequentes
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Ainda com alguma dúvida sobre compatibilidade ou licença? Use o botão{" "}
-              <strong className="font-semibold text-foreground">Suporte</strong> no canto inferior
-              direito.
+              Ficou com alguma dúvida? Clique em <strong className="text-foreground">Suporte</strong>{" "}
+              no canto inferior direito para falar direto com a equipe.
             </p>
           </div>
 
           <div className="divide-y divide-border border-y border-border lg:col-span-8">
             {FAQS.map((item) => (
               <details key={item.q} className="group py-5">
-                <summary className="flex list-none items-center justify-between gap-4 text-left text-base font-semibold text-foreground">
+                <summary className="flex list-none items-center justify-between gap-4 text-left text-base font-bold text-foreground">
                   <span>{item.q}</span>
                   <span
                     aria-hidden="true"
-                    className="font-code text-lg leading-none text-muted-foreground transition-transform duration-200 group-open:rotate-45 group-open:text-primary"
+                    className="font-code text-lg leading-none text-slate-400 transition-transform duration-200 group-open:rotate-45 group-open:text-primary"
                   >
                     +
                   </span>
@@ -806,7 +789,7 @@ function Faq() {
 
 function Footer() {
   return (
-    <footer className="border-t border-border bg-white py-10">
+    <footer className="border-t border-white/10 bg-[#070d19] py-10 text-slate-300">
       <div className="container flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <img
@@ -818,17 +801,19 @@ function Footer() {
             className="h-7 w-7 rounded-md"
           />
           <div>
-            <span className="block text-sm font-bold text-foreground">Educa-IA</span>
-            <span className="block text-xs text-muted-foreground">educaia.site</span>
+            <span className="font-display block text-sm font-bold text-white">
+              Educa<span className="text-emerald-400">-IA</span>
+            </span>
+            <span className="block text-xs text-slate-400">educaia.site</span>
           </div>
         </div>
 
-        <nav aria-label="Links do rodapé" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-          <a href="#modulos" className="hover:text-foreground">Módulos</a>
-          <a href="#tutoriais" className="hover:text-foreground">Tutoriais</a>
-          <Link href="/checkout" className="hover:text-foreground">Assinar</Link>
-          <Link href="/privacy" className="hover:text-foreground">Privacidade</Link>
-          <span className="text-xs">© {new Date().getFullYear()} Educa-IA</span>
+        <nav aria-label="Links do rodapé" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-400">
+          <a href="#modulos" className="hover:text-white">Módulos</a>
+          <a href="#tutoriais" className="hover:text-white">Tutoriais</a>
+          <Link href="/checkout" className="hover:text-white">Assinar</Link>
+          <Link href="/privacy" className="hover:text-white">Privacidade</Link>
+          <span className="text-xs text-slate-500">© {new Date().getFullYear()} Educa-IA</span>
         </nav>
       </div>
     </footer>
@@ -841,10 +826,10 @@ export default function Home() {
       <Header />
       <main className="flex-1">
         <Hero />
-        <FactsStrip />
+        <WhyDesktopSection />
         <ModuleExplorer />
-        <HowItWorksBand />
         <GradeCorrectionSpotlight />
+        <SecurityAndWorkflowBand />
         <Tutorials />
         <Pricing />
         <Faq />

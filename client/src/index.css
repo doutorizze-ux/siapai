@@ -9,7 +9,7 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -47,67 +47,66 @@
 
 :root {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Paleta editorial Educa-IA: papel quente + tinta azul-marinho profunda + verde-petróleo contido */
-  --radius: 0.625rem;
-  --background: #faf9f6;
-  --foreground: #0b1221;
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #09111f;
   --card: #ffffff;
-  --card-foreground: #0b1221;
+  --card-foreground: #09111f;
   --popover: #ffffff;
-  --popover-foreground: #0b1221;
-  --primary: #0b7a63;
-  --primary-foreground: #f8fafc;
-  --secondary: #f2f0ea;
+  --popover-foreground: #09111f;
+  --primary: #0b8a70;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f6fa;
   --secondary-foreground: #1e293b;
-  --muted: #f1efe9;
-  --muted-foreground: #4b5563;
-  --accent: #e7f4f0;
-  --accent-foreground: #095444;
-  --destructive: #c81e1e;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e6f7f3;
+  --accent-foreground: #086350;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e4e0d8;
-  --input: #dcd7cd;
-  --ring: #0b7a63;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0b8a70;
 
-  --chart-1: #0b7a63;
-  --chart-2: #0e7490;
-  --chart-3: #1e3a5f;
-  --chart-4: #38a169;
+  --chart-1: #0b8a70;
+  --chart-2: #0ea5c6;
+  --chart-3: #0f172a;
+  --chart-4: #10b981;
   --chart-5: #64748b;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #0b1221;
-  --sidebar-primary: #0b7a63;
+  --sidebar-foreground: #09111f;
+  --sidebar-primary: #0b8a70;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f2f0ea;
-  --sidebar-accent-foreground: #0b1221;
-  --sidebar-border: #e4e0d8;
-  --sidebar-ring: #0b7a63;
+  --sidebar-accent: #f3f6fa;
+  --sidebar-accent-foreground: #09111f;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #0b8a70;
 }
 
 .dark {
-  --background: #0b1221;
-  --foreground: #f1f5f9;
-  --card: #111c32;
-  --card-foreground: #f1f5f9;
-  --popover: #111c32;
-  --popover-foreground: #f1f5f9;
-  --primary: #10b981;
-  --primary-foreground: #06131c;
-  --secondary: #172540;
+  --background: #070d19;
+  --foreground: #f8fafc;
+  --card: #0f1829;
+  --card-foreground: #f8fafc;
+  --popover: #0f1829;
+  --popover-foreground: #f8fafc;
+  --primary: #10d48e;
+  --primary-foreground: #05131b;
+  --secondary: #152238;
   --secondary-foreground: #cbd5e1;
-  --muted: #162238;
+  --muted: #132036;
   --muted-foreground: #94a3b8;
-  --accent: #13333d;
+  --accent: #10323c;
   --accent-foreground: #a7f3d0;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
   --border: rgba(255, 255, 255, 0.12);
   --input: rgba(255, 255, 255, 0.16);
-  --ring: #10b981;
+  --ring: #10d48e;
 }
 
 @layer base {
@@ -128,6 +127,7 @@
   }
 
   h1, h2, h3 {
+    font-family: var(--font-display);
     text-wrap: balance;
   }
 
@@ -150,12 +150,19 @@
 
 @layer components {
   .font-display {
-    font-family: var(--font-serif);
-    font-variation-settings: "opsz" 72;
+    font-family: var(--font-display);
   }
 
   .font-code {
     font-family: var(--font-mono);
+  }
+
+  .hero-grid-surface {
+    background-color: #070d19;
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
   }
 
   .container {
