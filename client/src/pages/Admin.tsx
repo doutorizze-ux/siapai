@@ -282,7 +282,7 @@ function DesktopUpdateManager() {
             <div>
               <h4 className="text-sm font-semibold flex items-center gap-1.5">
                 <Download className="h-4 w-4 text-primary" />
-                Instaladores Windows (.exe) e Mac (.dmg) — Links fixos
+                Instaladores Windows (.exe) e Mac (.zip) — Links fixos
               </h4>
               <p className="text-xs text-muted-foreground">
                 Windows: <code className="font-mono font-semibold text-foreground">/baixar</code> · Mac (M1–M4 e Intel): <code className="font-mono font-semibold text-foreground">/baixar-mac</code>
@@ -341,13 +341,13 @@ function DesktopUpdateManager() {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="inst-mac-url" className="text-xs">URL direta Mac universal (.dmg — M1/M2/M3/M4 e Intel)</Label>
+            <Label htmlFor="inst-mac-url" className="text-xs">URL direta Mac Apple Silicon M1–M4 (.zip — Intel disponível em /baixar-mac-intel)</Label>
             <Input
               id="inst-mac-url"
               type="url"
               value={macInstallerUrl}
               onChange={(e) => setMacInstallerUrl(e.target.value)}
-              placeholder="https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-1.3.0-Mac.dmg"
+              placeholder="https://github.com/doutorizze-ux/siapai/releases/download/v1.3.0/Educa-IA-1.3.0-Mac-AppleSilicon.zip"
             />
           </div>
 

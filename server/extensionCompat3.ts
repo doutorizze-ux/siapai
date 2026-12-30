@@ -22,6 +22,7 @@ import { getActiveDesktopVault, getBuiltinDesktopUpdatesDir } from "./db.desktop
 import {
   DEFAULT_DESKTOP_INSTALLER_URL,
   DEFAULT_DESKTOP_MAC_INSTALLER_URL,
+  DEFAULT_DESKTOP_MAC_INTEL_INSTALLER_URL,
   deriveReleaseAssetUrl,
   evaluateLicenseBinding,
 } from "./licenseBinding";
@@ -365,6 +366,10 @@ export function registerExtension3Routes(expressRouter: Router): void {
 
   expressRouter.get("/baixar-mac", handleMacInstallerDownload);
   expressRouter.get("/api/desktop/download-mac", handleMacInstallerDownload);
+  expressRouter.get("/baixar-mac-intel", (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    return res.redirect(302, DEFAULT_DESKTOP_MAC_INTEL_INSTALLER_URL);
+  });
 
   // Camada 2: Auto-update completo do instalador .exe (electron-updater generic provider)
   expressRouter.get("/updates/:filename", async (req: Request, res: Response) => {

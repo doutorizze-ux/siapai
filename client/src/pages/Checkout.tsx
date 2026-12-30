@@ -153,7 +153,13 @@ export default function Checkout() {
                   <a href="/baixar-mac">
                     <Button type="button" variant="outline" className="gap-2">
                       <Download className="h-4 w-4" />
-                      Baixar para Mac (.dmg)
+                      Mac M1–M4 (.zip)
+                    </Button>
+                  </a>
+                  <a href="/baixar-mac-intel">
+                    <Button type="button" variant="ghost" size="sm" className="gap-1.5">
+                      <Download className="h-3.5 w-3.5" />
+                      Mac Intel
                     </Button>
                   </a>
                 </div>
@@ -179,7 +185,13 @@ export default function Checkout() {
                   <a href="/baixar-mac">
                     <Button type="button" variant="outline" className="gap-2">
                       <Download className="h-4 w-4" />
-                      Baixar para Mac (.dmg)
+                      Mac M1–M4 (.zip)
+                    </Button>
+                  </a>
+                  <a href="/baixar-mac-intel">
+                    <Button type="button" variant="ghost" size="sm" className="gap-1.5">
+                      <Download className="h-3.5 w-3.5" />
+                      Mac Intel
                     </Button>
                   </a>
                 </div>
