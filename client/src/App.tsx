@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -34,6 +35,44 @@ function Router() {
 //   to keep consistent foreground/background color across components
 // - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
+function PublicInspectionGuard() {
+  useEffect(() => {
+    const isAdminPath = () => /^\/admin(\/|$)/i.test(window.location.pathname);
+
+    const onContextMenu = (event: MouseEvent) => {
+      if (isAdminPath()) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      event.preventDefault();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isAdminPath()) return;
+      const key = String(event.key || "").toLowerCase();
+      const ctrlOrMeta = event.ctrlKey || event.metaKey;
+      const blocked =
+        key === "f12" ||
+        (ctrlOrMeta && event.shiftKey && (key === "i" || key === "j" || key === "c")) ||
+        (event.metaKey && event.altKey && (key === "i" || key === "j" || key === "c")) ||
+        (ctrlOrMeta && key === "u");
+      if (blocked) {
+        event.preventDefault();
+      }
+    };
+
+    document.addEventListener("contextmenu", onContextMenu);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("contextmenu", onContextMenu);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, []);
+
+  return null;
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -42,6 +81,7 @@ function App() {
         // switchable
       >
         <TooltipProvider>
+          <PublicInspectionGuard />
           <Toaster />
           <Router />
           <SupportWidget />
