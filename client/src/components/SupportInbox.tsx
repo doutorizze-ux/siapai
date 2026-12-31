@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bell, CheckCheck, ChevronRight, LifeBuoy, Loader2, MessageCircle, Send } from "lucide-react";
+import { ArrowLeft, Bell, CheckCheck, CheckCircle2, ChevronRight, Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +29,8 @@ export function SupportInbox() {
   const selectedConversation = trpc.support.adminGet.useQuery({ conversationId: selectedId ?? 0 }, { enabled: Boolean(selectedId), refetchInterval: 7_000 });
   const markRead = trpc.support.adminMarkRead.useMutation();
   const sendReply = trpc.support.adminReply.useMutation();
+  const closeConversation = trpc.support.adminClose.useMutation();
+  const deleteConversation = trpc.support.adminDelete.useMutation();
   const pushKey = trpc.support.publicPushKey.useQuery();
   const subscribePush = trpc.support.subscribePush.useMutation();
 
@@ -92,6 +94,36 @@ export function SupportInbox() {
     }
   };
 
+  const handleCloseConversation = async () => {
+    if (!selectedId) return;
+    try {
+      await closeConversation.mutateAsync({ conversationId: selectedId });
+      await Promise.all([
+        utils.support.adminGet.invalidate({ conversationId: selectedId }),
+        utils.support.adminList.invalidate(),
+      ]);
+      toast.success("Conversa finalizada.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível finalizar a conversa.");
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!selectedId || !detail) return;
+    if (!confirm(`Excluir permanentemente a conversa com ${detail.clientName}?`)) return;
+    const removedId = selectedId;
+    try {
+      await deleteConversation.mutateAsync({ conversationId: removedId });
+      const remaining = (list.data ?? []).filter((item) => item.id !== removedId);
+      setSelectedId(remaining[0]?.id ?? null);
+      if (remaining.length === 0) setIsMobileDetail(false);
+      await utils.support.adminList.invalidate();
+      toast.success("Conversa excluída.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível excluir a conversa.");
+    }
+  };
+
   const detail = selectedConversation.data;
 
   return (
@@ -99,8 +131,8 @@ export function SupportInbox() {
       <Card className="overflow-hidden border-primary/20 shadow-sm">
         <CardHeader className="gap-3 border-b bg-primary/[0.03] sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2"><LifeBuoy className="h-5 w-5 text-primary" />Caixa de suporte</CardTitle>
-            <CardDescription>Responda professores diretamente do celular, sem expor seu telefone.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-primary" />Caixa de suporte</CardTitle>
+            <CardDescription>Responda, finalize ou exclua conversas dos professores diretamente por aqui.</CardDescription>
           </div>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && <Badge variant="destructive">{unreadCount} nova{unreadCount > 1 ? "s" : ""}</Badge>}
@@ -126,7 +158,16 @@ export function SupportInbox() {
                         {conversation.unread ? <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${conversation.id === selectedId ? "bg-primary-foreground" : "bg-destructive"}`} aria-label="Nova mensagem" /> : <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />}
                       </div>
                       <p className={`mt-1 line-clamp-2 text-xs ${conversation.id === selectedId ? "text-primary-foreground/75" : "text-muted-foreground"}`}>{conversation.lastMessage || "Sem mensagem"}</p>
-                      <p className={`mt-2 text-[11px] ${conversation.id === selectedId ? "text-primary-foreground/65" : "text-muted-foreground"}`}>{formatRelativeTime(conversation.lastMessageAt)}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                        <span className={conversation.id === selectedId ? "text-primary-foreground/65" : "text-muted-foreground"}>
+                          {formatRelativeTime(conversation.lastMessageAt)}
+                        </span>
+                        {conversation.status === "closed" && (
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${conversation.id === selectedId ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                            Finalizada
+                          </span>
+                        )}
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -140,13 +181,41 @@ export function SupportInbox() {
                 </div>
               ) : detail ? (
                 <>
-                  <header className="flex items-center gap-3 border-b px-3 py-3 sm:px-4">
+                  <header className="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
                     <Button type="button" variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMobileDetail(false)} aria-label="Voltar para conversas"><ArrowLeft className="h-5 w-5" /></Button>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{detail.clientName}</p>
-                      <p className="truncate text-xs text-muted-foreground">{detail.clientEmail || "E-mail não informado"}</p>
+                      <p className="truncate text-xs text-muted-foreground">{detail.clientEmail || "Atendimento pelo chat do site"}</p>
                     </div>
-                    <Badge variant={detail.status === "open" ? "destructive" : "secondary"}>{detail.status === "open" ? "Aguardando" : "Respondido"}</Badge>
+                    <Badge variant={detail.status === "open" ? "destructive" : detail.status === "closed" ? "outline" : "secondary"}>
+                      {detail.status === "open" ? "Aguardando" : detail.status === "closed" ? "Finalizada" : "Respondido"}
+                    </Badge>
+                    {detail.status !== "closed" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 text-xs"
+                        onClick={handleCloseConversation}
+                        disabled={closeConversation.isPending}
+                        title="Marcar atendimento como finalizado"
+                      >
+                        {closeConversation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                        Finalizar
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={handleDeleteConversation}
+                      disabled={deleteConversation.isPending}
+                      title="Excluir conversa"
+                      aria-label="Excluir conversa"
+                    >
+                      {deleteConversation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                    </Button>
                   </header>
                   <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/15 p-3 sm:p-4">
                     {detail.messages.map((message) => (

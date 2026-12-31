@@ -3,7 +3,9 @@ import { adminProcedure, publicProcedure, router } from "../_core/trpc";
 import {
   addAdminSupportMessage,
   addCustomerSupportMessage,
+  closeSupportConversation,
   createSupportConversation,
+  deleteSupportConversation,
   getAdminSupportConversation,
   getPublicSupportConversation,
   listAdminSupportConversations,
@@ -89,6 +91,20 @@ export const supportRouter = router({
     .input(z.object({ conversationId: z.number().int().positive(), body: messageSchema }))
     .mutation(async ({ input }) => {
       await addAdminSupportMessage(input.conversationId, normalizeSupportMessage(input.body));
+      return { ok: true };
+    }),
+
+  adminClose: adminProcedure
+    .input(z.object({ conversationId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await closeSupportConversation(input.conversationId);
+      return { ok: true };
+    }),
+
+  adminDelete: adminProcedure
+    .input(z.object({ conversationId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await deleteSupportConversation(input.conversationId);
       return { ok: true };
     }),
 

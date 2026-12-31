@@ -186,6 +186,17 @@ export async function markSupportConversationRead(conversationId: number): Promi
   await getDb().execute("UPDATE support_conversations SET adminReadAt = NOW(), updatedAt = NOW() WHERE id = ?", [conversationId]);
 }
 
+export async function closeSupportConversation(conversationId: number): Promise<void> {
+  await getDb().execute(
+    "UPDATE support_conversations SET status = 'closed', adminReadAt = NOW(), updatedAt = NOW() WHERE id = ?",
+    [conversationId],
+  );
+}
+
+export async function deleteSupportConversation(conversationId: number): Promise<void> {
+  await getDb().execute("DELETE FROM support_conversations WHERE id = ?", [conversationId]);
+}
+
 export async function addAdminSupportMessage(conversationId: number, body: string): Promise<void> {
   const pool = getDb();
   const connection = await pool.getConnection();
