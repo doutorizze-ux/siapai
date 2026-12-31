@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowUp, CheckCircle2, Copy, Download, Edit2, Eye, EyeOff, Laptop, Loader2, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Unlock, Upload, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, Calendar, CheckCircle2, Copy, Download, Edit2, Eye, EyeOff, Laptop, Loader2, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, ToggleLeft, ToggleRight, Unlock, Upload, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +61,14 @@ function LocalAdminForm({ onLoggedIn }: { onLoggedIn: () => void }) {
 export default function Admin() {
   const { ready, user, loading, isAuthenticated } = useAdminAccess();
   const utils = trpc.useUtils();
+
+  useEffect(() => {
+    document.title = "Educa-IA Admin — Suporte e Licenças";
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifestLink && manifestLink.getAttribute("href") !== "/educaia-admin.webmanifest") {
+      manifestLink.setAttribute("href", "/educaia-admin.webmanifest");
+    }
+  }, []);
 
   const handleLocalLoggedIn = () => {
     utils.auth.me.invalidate();
@@ -714,6 +722,7 @@ function LicenseManager() {
   const toggle = trpc.admin.toggleLicense.useMutation();
   const remove = trpc.admin.deleteLicense.useMutation();
   const resetBinding = trpc.admin.resetLicenseBinding.useMutation();
+  const updateExpiry = trpc.admin.updateLicenseExpiry.useMutation();
   const utils = trpc.useUtils();
   const invalidate = async () => {
     await utils.admin.listLicenses.invalidate();
@@ -723,6 +732,7 @@ function LicenseManager() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [planType, setPlanType] = useState<"semester" | "annual">("semester");
+  const [editingExpiry, setEditingExpiry] = useState<{ id: number; email: string; date: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -842,16 +852,20 @@ function LicenseManager() {
                         <span className="text-xs text-muted-foreground">Livre (1º uso)</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {l.expiresAt ? new Date(l.expiresAt).toLocaleDateString("pt-BR") : "—"}
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                      {l.expiresAtBr || (l.expiresAt ? new Date(l.expiresAt).toLocaleDateString("pt-BR", { timeZone: "UTC" }) : "—")}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={l.active ? "default" : "secondary"}>
-                        {l.active ? "Ativa" : "Inativa"}
-                      </Badge>
+                      {l.isExpired ? (
+                        <Badge variant="destructive">Expirada</Badge>
+                      ) : l.effectiveActive ? (
+                        <Badge variant="default">Ativa</Badge>
+                      ) : (
+                        <Badge variant="secondary">Inativa</Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="inline-flex gap-1">
+                      <div className="inline-flex items-center gap-1">
                         {hasBinding && (
                           <Button
                             variant="outline"
@@ -873,13 +887,25 @@ function LicenseManager() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          title={l.active ? "Desativar" : "Ativar"}
+                          title="Alterar data de validade / renovar"
+                          onClick={() => setEditingExpiry({ id: l.id, email: l.email, date: l.expiresAtIso || "" })}>
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title={l.effectiveActive ? "Desativar" : "Ativar"}
                           onClick={async () => {
+                            if (l.isExpired && !l.effectiveActive) {
+                              toast.error("Esta licença está vencida. Clique no ícone de calendário para estender a data de validade.");
+                              setEditingExpiry({ id: l.id, email: l.email, date: l.expiresAtIso || "" });
+                              return;
+                            }
                             await toggle.mutateAsync({ id: l.id, active: l.active ? 0 : 1 });
                             await invalidate();
                           }}
                           disabled={toggle.isPending}>
-                          {l.active ? <ToggleRight className="h-5 w-5 text-primary" /> : <ToggleLeft className="h-5 w-5 text-muted-foreground" />}
+                          {l.effectiveActive ? <ToggleRight className="h-5 w-5 text-primary" /> : <ToggleLeft className="h-5 w-5 text-muted-foreground" />}
                         </Button>
                         <Button
                           variant="ghost"
@@ -906,6 +932,54 @@ function LicenseManager() {
             </Table>
           </div>
         )}
+        <Dialog open={Boolean(editingExpiry)} onOpenChange={(isOpen) => { if (!isOpen) setEditingExpiry(null); }}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Alterar validade da licença</DialogTitle>
+            </DialogHeader>
+            {editingExpiry && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await updateExpiry.mutateAsync({
+                      id: editingExpiry.id,
+                      expiresAt: editingExpiry.date,
+                      activate: true,
+                    });
+                    toast.success(`Validade atualizada para ${editingExpiry.email}.`);
+                    setEditingExpiry(null);
+                    await invalidate();
+                  } catch (err) {
+                    toast.error((err as Error).message || "Não foi possível atualizar a validade.");
+                  }
+                }}
+                className="space-y-4"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Cliente: <strong className="text-foreground">{editingExpiry.email}</strong>
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-expiry-date">Nova data de vencimento</Label>
+                  <Input
+                    id="edit-expiry-date"
+                    type="date"
+                    value={editingExpiry.date}
+                    onChange={(e) => setEditingExpiry({ ...editingExpiry, date: e.target.value })}
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Datas futuras reativam a licença automaticamente; datas passadas marcam como expirada.
+                  </p>
+                </div>
+                <Button type="submit" className="w-full" disabled={updateExpiry.isPending}>
+                  {updateExpiry.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Salvar validade
+                </Button>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bell, CheckCheck, CheckCircle2, ChevronRight, Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Bell, CheckCheck, CheckCircle2, ChevronRight, Loader2, MessageCircle, Send, Smartphone, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +23,30 @@ export function SupportInbox() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [reply, setReply] = useState("");
   const [isMobileDetail, setIsMobileDetail] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> });
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+  }, []);
+
+  const handleInstallAdminApp = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        toast.success("Educa-IA Admin instalado no celular!");
+        setInstallPrompt(null);
+      }
+      return;
+    }
+    toast.info("No Chrome do celular, toque no menu (⋮) → \"Instalar aplicativo\" para abrir direto no Admin.");
+  };
   const utils = trpc.useUtils();
   const list = trpc.support.adminList.useQuery(undefined, { refetchInterval: 15_000, refetchOnWindowFocus: true });
   const selectedConversation = trpc.support.adminGet.useQuery({ conversationId: selectedId ?? 0 }, { enabled: Boolean(selectedId), refetchInterval: 7_000 });
@@ -134,8 +157,12 @@ export function SupportInbox() {
             <CardTitle className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-primary" />Caixa de suporte</CardTitle>
             <CardDescription>Responda, finalize ou exclua conversas dos professores diretamente por aqui.</CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {unreadCount > 0 && <Badge variant="destructive">{unreadCount} nova{unreadCount > 1 ? "s" : ""}</Badge>}
+            <Button type="button" variant="outline" size="sm" onClick={handleInstallAdminApp}>
+              <Smartphone className="h-4 w-4" />
+              Instalar Admin
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={activateNotifications} disabled={subscribePush.isPending}>
               {subscribePush.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
               Alertas no celular

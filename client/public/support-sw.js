@@ -1,9 +1,11 @@
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
   event.waitUntil(
-    self.registration.showNotification(data.title || "Nova mensagem de suporte", {
-      body: data.body || "Abra o SiapAI para responder.",
-      tag: data.tag || "siapai-support",
+    self.registration.showNotification(data.title || "Nova mensagem no Educa-IA", {
+      body: data.body || "Abra o Educa-IA Admin para responder.",
+      icon: "/images/educaia-logo.png",
+      badge: "/images/educaia-logo.png",
+      tag: data.tag || "educaia-support",
       renotify: true,
       data: { url: data.url || "/admin#suporte" },
     }),

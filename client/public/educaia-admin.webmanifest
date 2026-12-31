@@ -1,0 +1,19 @@
+{
+  "id": "/admin",
+  "name": "Educa-IA Admin",
+  "short_name": "Educa-IA Admin",
+  "description": "Painel administrativo, chat de suporte e licenças do Educa-IA.",
+  "start_url": "/admin#suporte",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070d19",
+  "theme_color": "#070d19",
+  "icons": [
+    {
+      "src": "/images/educaia-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import jwt from "jsonwebtoken";
 import { getLicenseByCode, getLicensesByEmail, getProductSettings, isLicenseActive, updateLicense } from "./db.licenses";
+import { daysRemainingBrazil, extractCalendarDateIso, formatCalendarDateBR } from "./licensePeriod";
 import { getActiveDesktopVault, getBuiltinDesktopUpdatesDir } from "./db.desktopUpdates";
 import {
   DEFAULT_DESKTOP_INSTALLER_URL,
@@ -116,34 +117,12 @@ async function authorizeBearer(req: Request, res: Response): Promise<{ email: st
   return decoded;
 }
 
-function toDate(value: unknown): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return value;
-  const s = String(value);
-  // Drizzle pode devolver "Thu Dec 31 2026 ..."; extrair data ISO quando possível
-  const isoMatch = s.match(/\d{4}-\d{2}-\d{2}/);
-  if (isoMatch) {
-    const d = new Date(`${isoMatch[0]}T00:00:00.000Z`);
-    if (!isNaN(d.getTime())) return d;
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
-
 function formatDateBR(value: unknown): string {
-  const d = toDate(value);
-  if (!d) return "sem data";
-  if (isNaN(d.getTime())) return "sem data";
-  return d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+  return formatCalendarDateBR(value);
 }
 
 function daysRemaining(license: { expiresAt: unknown }): number {
-  const expiry = toDate(license.expiresAt);
-  if (!expiry) return 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = expiry.getTime() - today.getTime();
-  return Math.ceil(diff / 86400000);
+  return daysRemainingBrazil(license.expiresAt);
 }
 
 function buildLicenseObject(license: {
@@ -155,15 +134,15 @@ function buildLicenseObject(license: {
   startDate: unknown;
 }) {
   const days = daysRemaining(license);
-  const expiredExp = toDate(license.expiresAt);
-  const expired = !isLicenseActive({ active: license.active, expiresAt: expiredExp || new Date(0) });
+  const expiryIso = extractCalendarDateIso(license.expiresAt) || "";
+  const expired = !isLicenseActive({ active: license.active, expiresAt: (expiryIso || new Date(0)) as never });
   return {
     id: license.code,
     email: license.email,
     key: license.code,
     license_key: license.code,
     status: expired ? "expired" : "active",
-    expires_at: (toDate(license.expiresAt)?.toISOString() || "").slice(0, 10),
+    expires_at: expiryIso,
     expires_at_br: formatDateBR(license.expiresAt),
     days_remaining: days,
     warning_days: 15,

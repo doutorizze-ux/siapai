@@ -24,11 +24,14 @@ import {
 } from "../db.desktopUpdates";
 import {
   ANNUAL_PLAN_DESCRIPTION,
+  extractCalendarDateIso,
+  formatCalendarDateBR,
   getAnnualExpiryDate,
   getAnnualExpiryLabel,
   getExpiryDateForPlanCode,
   getSemesterExpiryDate,
   getSemesterExpiryLabel,
+  isCalendarDateExpired,
   SEMESTER_PLAN_DESCRIPTION,
 } from "../licensePeriod";
 import { normalizeSiapPaymentMethod, shouldActivateLicenseForPaymentEvent, shouldDeactivateLicenseForPaymentEvent } from "../paymentLifecycle";
@@ -467,7 +470,20 @@ export async function handleAsaasWebhook(body: unknown) {
 }
 
 export const adminRouter = router({
-  listLicenses: adminProcedure.query(() => getAllLicenses()),
+  listLicenses: adminProcedure.query(async () => {
+    const rows = await getAllLicenses();
+    return rows.map((row) => {
+      const expiresAtIso = extractCalendarDateIso(row.expiresAt) || "";
+      const isExpired = isCalendarDateExpired(row.expiresAt);
+      return {
+        ...row,
+        expiresAtIso,
+        expiresAtBr: formatCalendarDateBR(row.expiresAt),
+        isExpired,
+        effectiveActive: isLicenseActive(row),
+      };
+    });
+  }),
 
   createLicense: adminProcedure
     .input(
@@ -506,6 +522,23 @@ export const adminRouter = router({
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ input }) => {
       await updateLicense(input.id, { boundSiapName: null, boundDeviceSeed: null });
+      return { success: true };
+    }),
+
+  updateLicenseExpiry: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data no formato AAAA-MM-DD."),
+        activate: z.boolean().optional(),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const expired = isCalendarDateExpired(input.expiresAt);
+      await updateLicense(input.id, {
+        expiresAt: input.expiresAt,
+        ...(input.activate !== undefined ? { active: input.activate && !expired ? 1 : 0 } : expired ? { active: 0 } : {}),
+      });
       return { success: true };
     }),
 

@@ -63,3 +63,52 @@ export function getExpiryDateForPlanCode(
     ? getAnnualExpiryDate(referenceDate)
     : getSemesterExpiryDate(referenceDate);
 }
+
+/** Retorna a data atual no fuso horário de Brasília (YYYY-MM-DD). */
+export function getTodayBrazilIso(referenceDate = new Date()): string {
+  const { year, month, day } = brazilCalendarParts(referenceDate);
+  const mm = String(month).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
+/**
+ * Extrai a data-calendário YYYY-MM-DD sem deslocar fuso horário
+ * (evita que 2026-12-31T00:00:00.000Z vire 30/12/2026 no Brasil UTC-3).
+ */
+export function extractCalendarDateIso(value: unknown): string | null {
+  if (!value) return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return value.toISOString().slice(0, 10);
+  }
+  const str = String(value).trim();
+  const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
+export function formatCalendarDateBR(value: unknown): string {
+  const iso = extractCalendarDateIso(value);
+  if (!iso) return "sem data";
+  const [year, month, day] = iso.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+/** Uma licença é válida até o fim do dia de expiresAt no horário de Brasília. */
+export function isCalendarDateExpired(expiresAt: unknown, referenceDate = new Date()): boolean {
+  const expiryIso = extractCalendarDateIso(expiresAt);
+  if (!expiryIso) return true;
+  return expiryIso < getTodayBrazilIso(referenceDate);
+}
+
+export function daysRemainingBrazil(expiresAt: unknown, referenceDate = new Date()): number {
+  const expiryIso = extractCalendarDateIso(expiresAt);
+  if (!expiryIso) return 0;
+  const todayIso = getTodayBrazilIso(referenceDate);
+  const expiryUtc = Date.parse(`${expiryIso}T00:00:00.000Z`);
+  const todayUtc = Date.parse(`${todayIso}T00:00:00.000Z`);
+  return Math.round((expiryUtc - todayUtc) / 86400000);
+}

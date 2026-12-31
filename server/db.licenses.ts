@@ -1,7 +1,14 @@
 import { getDb } from "./db";
 import { type InsertLicense, type License, type ProductSettings } from "../drizzle/schema";
 import { nanoid } from "nanoid";
-import { ANNUAL_PLAN_DESCRIPTION, getExpiryDateForPlanCode, getSemesterExpiryDate, SEMESTER_PLAN_DESCRIPTION } from "./licensePeriod";
+import {
+  ANNUAL_PLAN_DESCRIPTION,
+  getExpiryDateForPlanCode,
+  getSemesterExpiryDate,
+  getTodayBrazilIso,
+  isCalendarDateExpired,
+  SEMESTER_PLAN_DESCRIPTION,
+} from "./licensePeriod";
 
 // O schema SQL usa snake_case; manter este nome centralizado evita divergência
 // entre a rotina de inicialização e as consultas de produção.
@@ -38,7 +45,30 @@ export async function getLicenseByCode(code: string) {
   return arr.length > 0 ? arr[0] as License : undefined;
 }
 
+let lastExpiredSweepIso = "";
+let lastExpiredSweepAt = 0;
+
+/**
+ * Desativa automaticamente no MySQL qualquer licença cuja data de validade
+ * já passou no calendário de Brasília (expiresAt < hoje).
+ */
+export async function deactivateExpiredLicenses(force = false): Promise<void> {
+  const todayIso = getTodayBrazilIso();
+  const now = Date.now();
+  if (!force && lastExpiredSweepIso === todayIso && now - lastExpiredSweepAt < 60_000) {
+    return;
+  }
+  const pool = getDbOrThrow();
+  await pool.query(
+    `UPDATE licenses SET active = 0, updatedAt = NOW() WHERE active = 1 AND expiresAt < ?`,
+    [todayIso]
+  );
+  lastExpiredSweepIso = todayIso;
+  lastExpiredSweepAt = now;
+}
+
 export async function getLicensesByEmail(email: string) {
+  await deactivateExpiredLicenses().catch(() => {});
   const pool = getDbOrThrow();
   const normalized = email.trim().toLowerCase();
   const [rows] = await pool.query(
@@ -49,6 +79,7 @@ export async function getLicensesByEmail(email: string) {
 }
 
 export async function getAllLicenses() {
+  await deactivateExpiredLicenses(true).catch(() => {});
   const pool = getDbOrThrow();
   const [rows] = await pool.query(
     `SELECT * FROM licenses ORDER BY createdAt DESC`
@@ -133,12 +164,9 @@ async function createDefaultSettings(): Promise<ProductSettings> {
   return arr[0] as ProductSettings;
 }
 
-export function isLicenseActive(l: Pick<License, "active" | "expiresAt">): boolean {
+export function isLicenseActive(l: Pick<License, "active" | "expiresAt">, referenceDate = new Date()): boolean {
   if (l.active !== 1) return false;
-  const expiry = new Date(l.expiresAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return expiry >= today;
+  return !isCalendarDateExpired(l.expiresAt, referenceDate);
 }
 
 export async function activateLicenseByPayment(email: string, paymentId: string, customerId?: string) {

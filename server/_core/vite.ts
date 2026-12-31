@@ -6,6 +6,19 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 
+function applyAdminManifestIfNeeded(html: string, reqPath: string): string {
+  if (!/^\/admin(\/|$)/i.test(reqPath)) return html;
+  return html
+    .replace(
+      /<link\s+rel="manifest"\s+href="[^"]*"\s*\/?>/i,
+      '<link rel="manifest" href="/educaia-admin.webmanifest" />'
+    )
+    .replace(
+      /<title>[^<]*<\/title>/i,
+      "<title>Educa-IA Admin — Suporte e Licenças</title>"
+    );
+}
+
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
     middlewareMode: true,
@@ -34,6 +47,7 @@ export async function setupVite(app: Express, server: Server) {
 
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
+      template = applyAdminManifestIfNeeded(template, req.path || url);
       template = template.replace(
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`
@@ -61,7 +75,19 @@ export function serveStatic(app: Express) {
   app.use(express.static(distPath));
 
   // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+  app.use("*", (req, res) => {
+    const indexPath = path.resolve(distPath, "index.html");
+    if (/^\/admin(\/|$)/i.test(req.path || req.originalUrl || "")) {
+      try {
+        const rawHtml = fs.readFileSync(indexPath, "utf-8");
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(
+          applyAdminManifestIfNeeded(rawHtml, req.path || req.originalUrl)
+        );
+        return;
+      } catch {
+        // fallback abaixo
+      }
+    }
+    res.sendFile(indexPath);
   });
 }
