@@ -47,7 +47,7 @@ export async function setupVite(app: Express, server: Server) {
 
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
-      template = applyAdminManifestIfNeeded(template, req.path || url);
+      template = applyAdminManifestIfNeeded(template, req.originalUrl || url);
       template = template.replace(
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`
@@ -77,11 +77,12 @@ export function serveStatic(app: Express) {
   // fall through to index.html if the file doesn't exist
   app.use("*", (req, res) => {
     const indexPath = path.resolve(distPath, "index.html");
-    if (/^\/admin(\/|$)/i.test(req.path || req.originalUrl || "")) {
+    const targetUrl = String(req.originalUrl || req.baseUrl || req.path || "");
+    if (/^\/admin(\/|\?|#|$)/i.test(targetUrl)) {
       try {
         const rawHtml = fs.readFileSync(indexPath, "utf-8");
-        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(
-          applyAdminManifestIfNeeded(rawHtml, req.path || req.originalUrl)
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).send(
+          applyAdminManifestIfNeeded(rawHtml, targetUrl)
         );
         return;
       } catch {
